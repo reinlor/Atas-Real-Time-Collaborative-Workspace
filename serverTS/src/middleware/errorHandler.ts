@@ -1,4 +1,7 @@
 import { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
+import { logger } from '../shared/utils/logger.js';
+
+const errLog = logger.child({ module: "Error" })
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -29,7 +32,9 @@ export const errorHandler: ErrorRequestHandler = (
       ? err.message
       : 'Internal Server Error';
 
-  console.error(`[Error] ${req.method} ${req.path} ->`, err);
+  errLog.error({ err: err },
+    `${req.method} ${req.path}`
+  );
 
   res.status(statusCode).json({
     status: 'error',
