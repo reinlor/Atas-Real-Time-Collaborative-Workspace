@@ -1,7 +1,7 @@
 import express, { Express } from "express";
 import { helmetMiddleware } from "./middleware/helmet.js";
 import { corsMiddleware } from "./middleware/cors.js";
-import { errorHandler, AppError } from "./middleware/error-handler.js";
+import { errorHandler, AppError } from "./middleware/errorHandler.js";
 const app: Express = express();
 
 app.use(helmetMiddleware);
