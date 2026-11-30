@@ -41,3 +41,17 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
         next(error)
     }
 }
+
+// controller for account logout
+export const logoutUser = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        res.cookie('token', '', {
+            httpOnly: true,
+            expires: new Date(0)
+        });
+
+        res.status(200).json({ message: 'Logged out successfully' });
+    } catch (error) {
+        next(error)
+    }
+}

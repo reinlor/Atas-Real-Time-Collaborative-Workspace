@@ -5,5 +5,6 @@ const router: Router = Router();
 
 router.post('/register', account.createUser);
 router.post('/login', account.loginUser);
+router.post('logout', account.logoutUser);
 
 export default router;
