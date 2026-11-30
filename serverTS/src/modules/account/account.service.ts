@@ -1,7 +1,11 @@
 import { Account } from "./account.model.js";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../shared/utils/logger.js";
-import { generateToken, generateConfirmationToken, generateConfirmationLink, validatePassword, isProduction } from "./account.utils.js"
+import {
+    generateToken, generateConfirmationToken, generateConfirmationLink, validatePassword, isProduction,
+    getGoogleToken, verifyToken
+}
+    from "./account.utils.js"
 
 // account creation service
 export const createAccount = async (input: {
@@ -83,6 +87,40 @@ export const loginAccount = async (input: {
     return {
         token,
         isProduction
+    }
+}
+
+// account google login service
+export const googleAccount = async (code: string) => {
+    const tokens = await getGoogleToken(code);
+    const payload = await verifyToken(tokens);
+
+    if (!payload || !payload.email) {
+        throw new Error("Google account email not found");
+    }
+
+    const { email, name, sub } = payload;
+    let myGoogleAcc = await Account.findOne({ email });
+    if (!myGoogleAcc) {
+        const randomPassword = Math.random().toString(36).slice(-8) + sub;
+
+        myGoogleAcc = await Account.create({
+            username: name,
+            email: email,
+            password: randomPassword,
+            isVerified: true
+        });
+    }
+    const token = generateToken(myGoogleAcc._id);
+
+    return {
+        token,
+        isProduction,
+        data: {
+            _id: myGoogleAcc._id,
+            username: myGoogleAcc.username,
+            email: myGoogleAcc.email
+        }
     }
 }
 

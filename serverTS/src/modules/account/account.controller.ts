@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import { createAccount, loginAccount } from "./account.service.js";
+import { createAccount, loginAccount, googleAccount } from "./account.service.js";
+import { success } from "zod";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
@@ -53,5 +54,29 @@ export const logoutUser = async (req: Request, res: Response, next: NextFunction
         res.status(200).json({ message: 'Logged out successfully' });
     } catch (error) {
         next(error)
+    }
+}
+
+// controler for google OAuth login
+export const googleLogin = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { code } = req.body;
+        if (!code) return res.status(400).json({ message: "Google Auth Code is Missing" });
+
+        const googleUser = await googleAccount(code);
+        res.cookie('token', googleUser.token, {
+            httpOnly: true,
+            secure: googleUser.isProduction,
+            sameSite: googleUser.isProduction ? 'none' : 'lax',
+            partitioned: true,
+            maxAge: 30 * 24 * 60 * 60 * 1000
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "user successfully login"
+        })
+    } catch (error) {
+        next(error);
     }
 }

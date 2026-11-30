@@ -4,7 +4,8 @@ import { env } from "../../config/env.js";
 import nodemailer from "nodemailer";
 import { ConfirmationUser } from "./account.types.js";
 import bcrypt from "bcrypt";
-import { Account } from "./account.model.js";
+import { OAuth2Client } from "google-auth-library"
+import type { Credentials, TokenPayload } from "google-auth-library";
 
 // variables
 const JWT_SECRET = env.JWT_SECRET;
@@ -13,6 +14,10 @@ const JWT_FORGOT = env.JWT_FORGOT_PASS_SECRET;
 const EMAIL_USER = env.EMAIL_USER;
 const EMAIL_PASS = env.EMAIL_PASS;
 export const isProduction = env.NODE_ENV === "production";
+const googleClient = new OAuth2Client(
+    env.GOOGLE_CLIENT_ID,
+    env.GOOGLE_CLIENT_SECRET
+);
 
 // token generation
 export const generateToken = (id: Types.ObjectId | string): string => {
@@ -54,10 +59,43 @@ export const generateConfirmationLink = async (user: ConfirmationUser, isChangeP
     });
 }
 
+// validate password
 export const validatePassword = async (
     password: string,
     hashPassword: string,
 ): Promise<boolean> => {
     if (!password || !hashPassword) return false;
     return bcrypt.compare(password, hashPassword);
+};
+
+// get google OAuth token
+export const getGoogleToken = async (
+    code: string
+): Promise<Credentials> => {
+    const { tokens } = await googleClient.getToken({
+        code,
+        redirect_uri: "postmessage",
+    });
+    return tokens;
+};
+
+// verify google token
+export const verifyToken = async (
+    tokens: Credentials
+): Promise<TokenPayload | undefined> => {
+    if (!tokens.id_token) {
+        throw new Error("Missing ID token");
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+        idToken: tokens.id_token,
+        audience: env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    if (!payload) {
+        throw new Error("Invalid Google token payload");
+    }
+
+    return payload;
 };

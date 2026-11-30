@@ -6,5 +6,6 @@ const router: Router = Router();
 router.post('/register', account.createUser);
 router.post('/login', account.loginUser);
 router.post('logout', account.logoutUser);
+router.post('/auth/google', account.googleLogin);
 
 export default router;
