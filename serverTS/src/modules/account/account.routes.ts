@@ -4,5 +4,6 @@ import { Router } from "express"
 const router: Router = Router();
 
 router.post('/register', account.createUser);
+router.post('/login', account.loginUser);
 
 export default router;

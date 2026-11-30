@@ -1,7 +1,7 @@
 import { Account } from "./account.model.js";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../shared/utils/logger.js";
-import { generateToken, generateConfirmationToken, generateConfirmationLink } from "./account.utils.js"
+import { generateToken, generateConfirmationToken, generateConfirmationLink, validatePassword, isProduction } from "./account.utils.js"
 
 // account creation service
 export const createAccount = async (input: {
@@ -54,7 +54,37 @@ export const createAccount = async (input: {
 };
 
 // account login service
-export const loginAccount = async () => { }
+export const loginAccount = async (input: {
+    email: string;
+    password: string;
+}) => {
+    const account = await Account.findOne({ email: input.email });
+    if (!account) {
+        throw new AppError("Invalid email or password", 401)
+    }
+    const validPass = await validatePassword(input.password, account.password);
+    if (!validPass) {
+        throw new AppError("Invalid email or password", 401)
+    };
+
+    const emailPayload = {
+        _id: account._id,
+        username: account.username,
+        email: account.email
+    }
+    if (!account.isVerified) {
+        generateConfirmationLink(emailPayload).catch((err) =>
+            logger.error({ err }, "Background email error (Log In)")
+        );
+    }
+
+    const token = generateToken(account._id)
+
+    return {
+        token,
+        isProduction
+    }
+}
 
 // account verification service
 export const verifyAccount = async () => { }
