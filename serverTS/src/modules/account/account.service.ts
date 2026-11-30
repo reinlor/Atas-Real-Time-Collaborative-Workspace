@@ -1,11 +1,7 @@
 import { Account } from "./account.model.js";
 import { AppError } from "../../middleware/errorHandler.js";
 import { logger } from "../../shared/utils/logger.js";
-import {
-    generateToken, generateConfirmationToken, generateConfirmationLink, validatePassword, isProduction,
-    getGoogleToken, verifyToken
-}
-    from "./account.utils.js"
+import * as util from "./account.utils.js"
 
 // account creation service
 export const createAccount = async (input: {
@@ -28,7 +24,7 @@ export const createAccount = async (input: {
             email: normalizedEmail,
         });
 
-        generateConfirmationLink(newAccount).catch((err) =>
+        util.generateConfirmationLink(newAccount).catch((err) =>
             logger.error({ err }, "Background email error (Sign Up)")
         );
 
@@ -66,7 +62,7 @@ export const loginAccount = async (input: {
     if (!account) {
         throw new AppError("Invalid email or password", 401)
     }
-    const validPass = await validatePassword(input.password, account.password);
+    const validPass = await util.validatePassword(input.password, account.password);
     if (!validPass) {
         throw new AppError("Invalid email or password", 401)
     };
@@ -77,23 +73,23 @@ export const loginAccount = async (input: {
         email: account.email
     }
     if (!account.isVerified) {
-        generateConfirmationLink(emailPayload).catch((err) =>
+        util.generateConfirmationLink(emailPayload).catch((err) =>
             logger.error({ err }, "Background email error (Log In)")
         );
     }
 
-    const token = generateToken(account._id)
+    const token = util.generateToken(account._id)
 
     return {
         token,
-        isProduction
+        isProduction: util.isProduction
     }
 }
 
 // account google login service
 export const googleAccount = async (code: string) => {
-    const tokens = await getGoogleToken(code);
-    const payload = await verifyToken(tokens);
+    const tokens = await util.getGoogleToken(code);
+    const payload = await util.verifyToken(tokens);
 
     if (!payload || !payload.email) {
         throw new Error("Google account email not found");
@@ -111,11 +107,11 @@ export const googleAccount = async (code: string) => {
             isVerified: true
         });
     }
-    const token = generateToken(myGoogleAcc._id);
+    const token = util.generateToken(myGoogleAcc._id);
 
     return {
         token,
-        isProduction,
+        isProduction: util.isProduction,
         data: {
             _id: myGoogleAcc._id,
             username: myGoogleAcc.username,
