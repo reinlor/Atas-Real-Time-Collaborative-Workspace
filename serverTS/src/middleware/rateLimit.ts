@@ -1,0 +1,75 @@
+import { redisClient } from "../config/redis.js";
+import rateLimit, { type RateLimitRequestHandler } from "express-rate-limit";
+import { RedisStore } from "rate-limit-redis";
+import { env } from "../config/env.js";
+import { logger, sanitizedError } from "../shared/utils/index.js";
+
+const rateLimitLogger = logger.child({ module: "RateLimit" });
+
+interface RateLimiterOptions {
+    prefix: string;
+    windowMs: number;
+    max: number;
+    message?: string;
+}
+
+export const createRateLimiter = ({
+    prefix,
+    windowMs,
+    max,
+    message = "Too many requests, please try again later.",
+}: RateLimiterOptions): RateLimitRequestHandler => {
+    return rateLimit({
+        windowMs,
+        max,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        passOnStoreError: true,
+        validate: { creationStack: false },
+        skip: () => env.NODE_ENV === "test",
+        handler: (req, res) => {
+            rateLimitLogger.warn({ ip: req.ip, path: req.originalUrl, prefix }, "Rate limit exceeded");
+            res.status(429).json({
+                success: false,
+                message,
+            });
+        },
+        store: new RedisStore({
+            prefix: `rl:${prefix}:`,
+            sendCommand: async (...args: string[]) => {
+                try {
+                    return await redisClient.sendCommand(args);
+                } catch (error) {
+                    rateLimitLogger.warn({ err: sanitizedError(error) }, "Redis rate-limit command failed");
+                    throw error;
+                }
+            },
+        }),
+    });
+};
+
+const createLazyRateLimiter = (options: RateLimiterOptions): RateLimitRequestHandler => {
+    let limiter: RateLimitRequestHandler | null = null;
+
+    return ((req, res, next) => {
+        if (!limiter) {
+            limiter = createRateLimiter(options);
+        }
+        return limiter(req, res, next);
+    }) as RateLimitRequestHandler;
+};
+
+// 100 reqests per 15 minutes per IP
+export const apiRateLimiter = createLazyRateLimiter({
+    prefix: "api",
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+});
+
+// 10 attempts per 15 minutes
+export const authRateLimiter = createLazyRateLimiter({
+    prefix: "auth",
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: "Too many authentication attempts, please try again in 15 minutes.",
+});
