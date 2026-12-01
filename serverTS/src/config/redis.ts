@@ -1,6 +1,6 @@
 import { createClient } from "redis";
 import { env } from "./env.js";
-import { logger } from "../shared/utils/logger.js";
+import { logger, sanitizedError } from "../shared/utils/index.js";
 
 const rdLogger = logger.child({ module: "Redis" });
 
@@ -24,7 +24,7 @@ export const redisConnect = async (): Promise<void> => {
             await redisClient.connect();
         }
     } catch (error) {
-        rdLogger.error({ err: error }, "Failed to establish Redis connection");
+        rdLogger.error({ err: sanitizedError(error) }, "Failed to establish Redis connection");
         throw error;
     }
 };
@@ -35,7 +35,7 @@ export const redisDisconnect = async (): Promise<void> => {
             await redisClient.quit();
         }
     } catch (error) {
-        rdLogger.error({ err: error }, "Failed to close Redis connection");
+        rdLogger.error({ err: sanitizedError(error) }, "Failed to close Redis connection");
         throw error;
     }
 };

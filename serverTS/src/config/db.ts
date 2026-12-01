@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { env } from "./env.js";
-import { logger } from "../shared/utils/logger.js";
+import { logger, sanitizedError } from "../shared/utils/index.js";
 
 const dbLogger = logger.child({ module: "Database" });
 
@@ -28,7 +28,7 @@ export const mongoConnect = async (): Promise<void> => {
             serverSelectionTimeoutMS: 5000,
         });
     } catch (error) {
-        dbLogger.error({ err: error }, "Failed to connect to MongoDB");
+        dbLogger.error({ err: sanitizedError(error) }, "Failed to connect to MongoDB");
         throw error;
     }
 };
@@ -37,7 +37,7 @@ export const mongoDisconnect = async (): Promise<void> => {
     try {
         await mongoose.disconnect();
     } catch (error) {
-        dbLogger.error({ err: error }, "Failed to disconnect MongoDB");
+        dbLogger.error({ err: sanitizedError(error) }, "Failed to disconnect MongoDB");
         throw error;
     }
 };

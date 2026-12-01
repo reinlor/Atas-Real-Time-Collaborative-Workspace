@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
-import { logger } from '../shared/utils/logger.js';
+import { logger, sanitizedError } from '../shared/utils/index.js';
 
 const errLog = logger.child({ module: "Error" })
 
@@ -32,7 +32,7 @@ export const errorHandler: ErrorRequestHandler = (
       ? err.message
       : 'Internal Server Error';
 
-  errLog.error({ err: err },
+  errLog.error({ err: sanitizedError(err) },
     `${req.method} ${req.path}`
   );
 
@@ -40,6 +40,6 @@ export const errorHandler: ErrorRequestHandler = (
     status: 'error',
     statusCode,
     message,
-    ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
+    ...(process.env.NODE_ENV !== 'production' && { stack: sanitizedError(err.stack) }),
   });
 };
