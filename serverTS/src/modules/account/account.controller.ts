@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import * as service from "./account.service.js";
+import { success } from "zod";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
@@ -104,10 +105,10 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
     }
 }
 
-export const confirmationLink = async (req: Request, res: Response, next: NextFunction) => {
+export const forgotPassLink = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email } = req.body;
-        await service.resetPassword(email);
+        await service.resetPasswordLink(email);
 
         return res.status(200).json({
             success: true,
@@ -115,5 +116,32 @@ export const confirmationLink = async (req: Request, res: Response, next: NextFu
         })
     } catch (error) {
         next(error)
+    }
+}
+
+export const forgotPass = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { token, newPassword, confirmPassword } = req.body
+
+        if (!token)
+            return res.status(400).json({
+                success: false,
+                message: "missing token"
+            });
+        
+        if(newPassword !== confirmPassword)
+            return res.status(400).json({
+                success: false,
+                message: "password do not match!"
+            });
+
+        await service.resetPassword({ token, newPassword, confirmPassword })
+
+        return res.status(200).json({
+            success: true,
+            message: "password successfully changed"
+        })
+    } catch (error) {
+        next(error);
     }
 }

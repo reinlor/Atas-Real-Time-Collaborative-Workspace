@@ -60,8 +60,11 @@ export const generateConfirmationLink = async (user: ConfirmationUser, isChangeP
 }
 
 // verify token
-export const verifyToken = (token: string): string => {
-    const validUser = jwt.verify(token, JWT_VERIFY) as JwtPayload
+export const verifyToken = (token: string, tokenType: 0 | 1 | 2 = 0 ): string => {
+    // 0 = JWT_SECRET | 1 = JWT_VERIFY | 2 = JWT_FORGOT
+    const jwtToken = [JWT_SECRET, JWT_VERIFY, JWT_FORGOT]; 
+
+    const validUser = jwt.verify(token, jwtToken[tokenType]) as JwtPayload
     if (!validUser) throw new Error("Invalid Token")
 
     return validUser.id;

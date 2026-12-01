@@ -123,7 +123,7 @@ export const googleAccount = async (code: string) => {
 
 // account verification service
 export const verifyAccount = async (token: string) => {
-    const userId = util.verifyToken(token);
+    const userId = util.verifyToken(token, 1);
     const user = await Account.findById(userId).select("isVerified");
 
     if (!user) throw new AppError("Invalid user credentials!", 401);
@@ -138,12 +138,31 @@ export const verifyAccount = async (token: string) => {
     };
 };
 
-// account forgot/reset password service
-export const resetPassword = async (email: string): Promise<void> => { 
+// sending account forgot/reset gmail link service
+export const resetPasswordLink = async (email: string): Promise<void> => {
     const user = await Account.findOne({ email })
-    if(!user) return
+    if (!user) return
 
     await util.generateConfirmationLink(user, true);
+}
+
+// account reset service
+export const resetPassword = async (input: {
+    token: string;
+    newPassword: string;
+    confirmPassword: string;
+}): Promise<void> => {
+    const userId = util.verifyToken(input.token, 2);
+
+    if (input.newPassword !== input.confirmPassword)
+        throw new AppError("Password does not match", 400);
+
+    const user = await Account.findById(userId)
+    if(!user)
+        throw new AppError("Invalid user", 401)
+
+    user.password = input.confirmPassword;
+    await user.save()
 }
 
 // user search service
