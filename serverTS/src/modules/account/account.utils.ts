@@ -59,6 +59,7 @@ export const generateConfirmationLink = async (user: ConfirmationUser, isChangeP
     });
 }
 
+// verify token
 export const verifyToken = (token: string): string => {
     const validUser = jwt.verify(token, JWT_VERIFY) as JwtPayload
     if (!validUser) throw new Error("Invalid Token")
@@ -106,5 +107,3 @@ export const verifyGoogleToken = async (
 
     return payload;
 };
-
-// 

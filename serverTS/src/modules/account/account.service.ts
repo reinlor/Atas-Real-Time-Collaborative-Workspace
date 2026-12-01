@@ -139,7 +139,12 @@ export const verifyAccount = async (token: string) => {
 };
 
 // account forgot/reset password service
-export const resetPassword = async () => { }
+export const resetPassword = async (email: string): Promise<void> => { 
+    const user = await Account.findOne({ email })
+    if(!user) return
+
+    await util.generateConfirmationLink(user, true);
+}
 
 // user search service
 export const getUsers = async () => { }

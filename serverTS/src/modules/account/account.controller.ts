@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from "express";
 import * as service from "./account.service.js";
-import { success } from "zod";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
@@ -102,5 +101,19 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
         });
     } catch (error) {
         next(error);
+    }
+}
+
+export const confirmationLink = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { email } = req.body;
+        await service.resetPassword(email);
+
+        return res.status(200).json({
+            success: true,
+            message: "Confirmation link will be sent to your email"
+        })
+    } catch (error) {
+        next(error)
     }
 }
