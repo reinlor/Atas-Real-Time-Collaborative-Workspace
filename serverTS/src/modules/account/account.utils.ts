@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import { env } from "../../config/env.js";
 import nodemailer from "nodemailer";
 import { ConfirmationUser } from "./account.types.js";
@@ -59,6 +59,13 @@ export const generateConfirmationLink = async (user: ConfirmationUser, isChangeP
     });
 }
 
+export const verifyToken = (token: string): string => {
+    const validUser = jwt.verify(token, JWT_VERIFY) as JwtPayload
+    if (!validUser) throw new Error("Invalid Token")
+
+    return validUser.id;
+}
+
 // validate password
 export const validatePassword = async (
     password: string,
@@ -80,7 +87,7 @@ export const getGoogleToken = async (
 };
 
 // verify google token
-export const verifyToken = async (
+export const verifyGoogleToken = async (
     tokens: Credentials
 ): Promise<TokenPayload | undefined> => {
     if (!tokens.id_token) {
@@ -99,3 +106,5 @@ export const verifyToken = async (
 
     return payload;
 };
+
+// 

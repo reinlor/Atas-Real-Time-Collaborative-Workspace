@@ -58,7 +58,8 @@ export const loginAccount = async (input: {
     email: string;
     password: string;
 }) => {
-    const account = await Account.findOne({ email: input.email });
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const account = await Account.findOne({ email: normalizedEmail });
     if (!account) {
         throw new AppError("Invalid email or password", 401)
     }
@@ -89,7 +90,7 @@ export const loginAccount = async (input: {
 // account google login service
 export const googleAccount = async (code: string) => {
     const tokens = await util.getGoogleToken(code);
-    const payload = await util.verifyToken(tokens);
+    const payload = await util.verifyGoogleToken(tokens);
 
     if (!payload || !payload.email) {
         throw new Error("Google account email not found");
@@ -121,7 +122,21 @@ export const googleAccount = async (code: string) => {
 }
 
 // account verification service
-export const verifyAccount = async () => { }
+export const verifyAccount = async (token: string) => {
+    const userId = util.verifyToken(token);
+    const user = await Account.findById(userId).select("isVerified");
+
+    if (!user) throw new AppError("Invalid user credentials!", 401);
+    if (user.isVerified) throw new AppError("User already verified!", 400);
+
+    user.isVerified = true;
+    await user.save();
+
+    return {
+        _id: user._id,
+        isVerified: user.isVerified,
+    };
+};
 
 // account forgot/reset password service
 export const resetPassword = async () => { }

@@ -7,5 +7,6 @@ router.post('/register', account.createUser);
 router.post('/login', account.loginUser);
 router.post('logout', account.logoutUser);
 router.post('/auth/google', account.googleLogin);
+router.post('/verify', account.verifyUser);
 
 export default router;

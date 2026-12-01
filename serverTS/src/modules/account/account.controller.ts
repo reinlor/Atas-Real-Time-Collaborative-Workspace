@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from "express";
-import { createAccount, loginAccount, googleAccount } from "./account.service.js";
+import * as service from "./account.service.js";
 import { success } from "zod";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { username, password, email } = req.body;
-        const account = await createAccount({ username, password, email });
+        const account = await service.createAccount({ username, password, email });
 
         return res.status(201).json({
             success: true,
@@ -24,7 +24,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 export const loginUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
-        const { token, isProduction } = await loginAccount({ email, password });
+        const { token, isProduction } = await service.loginAccount({ email, password });
 
         res.cookie('token', token, {
             httpOnly: true,
@@ -63,7 +63,7 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
         const { code } = req.body;
         if (!code) return res.status(400).json({ message: "Google Auth Code is Missing" });
 
-        const googleUser = await googleAccount(code);
+        const googleUser = await service.googleAccount(code);
         res.cookie('token', googleUser.token, {
             httpOnly: true,
             secure: googleUser.isProduction,
@@ -76,6 +76,30 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
             success: true,
             message: "user successfully login"
         })
+    } catch (error) {
+        next(error);
+    }
+}
+
+// controller for account verification
+export const verifyUser = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { token } = req.body;
+        if (!token || typeof token !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Verification token is required",
+            });
+        }
+        const user = await service.verifyAccount(token);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                message: "Your account has been verified",
+                user,
+            },
+        });
     } catch (error) {
         next(error);
     }
