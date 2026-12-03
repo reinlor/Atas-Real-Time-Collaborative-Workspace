@@ -1,17 +1,28 @@
 import { env } from "./config/env.js";
 import app from "./app.js";
-import { logger } from "./shared/utils/index.js"
-import { mongoConnect } from "./config/db.js";
-import { redisConnect } from "./config/redis.js";
-
-const connectServices = async () => {
-    await mongoConnect();
-    await redisConnect();
-}
-
+import { logger, ApplicationLifecycle } from "./shared/utils/index.js"
+import { mongoConnect, mongoDisconnect } from "./config/db.js";
+import { redisConnect, redisDisconnect } from "./config/redis.js";
 
 const svLogger = logger.child({ module: "Server" })
-app.listen(env.PORT, () => {
-    svLogger.info("Server running successfully");
-    connectServices();
-})
+
+const lifecycle = new ApplicationLifecycle({
+    onStartup: async () => {
+        mongoConnect();
+        redisConnect();
+    },
+    onShutdown: async () => {
+        mongoDisconnect();
+        redisDisconnect();
+    }
+});
+
+lifecycle.init();
+
+
+lifecycle.boot(async () => {
+    const port = env.PORT;
+    return app.listen(port, () => {
+        svLogger.info(`Server listening on port ${port}`);
+    });
+});
