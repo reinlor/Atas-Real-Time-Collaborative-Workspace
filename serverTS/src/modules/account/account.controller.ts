@@ -128,8 +128,8 @@ export const forgotPass = async (req: Request, res: Response, next: NextFunction
                 success: false,
                 message: "missing token"
             });
-        
-        if(newPassword !== confirmPassword)
+
+        if (newPassword !== confirmPassword)
             return res.status(400).json({
                 success: false,
                 message: "password do not match!"
@@ -145,3 +145,26 @@ export const forgotPass = async (req: Request, res: Response, next: NextFunction
         next(error);
     }
 }
+
+export const getMe = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        if (!req.user) {
+            return res.status(404).json({
+                success: false,
+                message: "user not found"
+            })
+        }
+        const id = req.user.id;
+
+        const user = await service.findMe(id)
+        return res.status(200).json({
+            success: true,
+            data: {
+                message: "user retrieved successfully",
+                data: user
+            }
+        })
+    } catch (error) {
+        next(error)
+    }
+} 

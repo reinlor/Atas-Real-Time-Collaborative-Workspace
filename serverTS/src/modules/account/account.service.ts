@@ -158,7 +158,7 @@ export const resetPassword = async (input: {
         throw new AppError("Password does not match", 400);
 
     const user = await Account.findById(userId)
-    if(!user)
+    if (!user)
         throw new AppError("Invalid user", 401)
 
     user.password = input.confirmPassword;
@@ -169,4 +169,9 @@ export const resetPassword = async (input: {
 export const getUsers = async () => { }
 
 // getch user service
-export const getMe = async () => { }
+export const findMe = async (id: string) => {
+    const user = Account.findById(id).select('_id username email');
+
+    if (!user) throw new AppError('user not found!', 404);
+    return user
+}
