@@ -1,21 +1,4 @@
-export interface SanitizedError {
-    name?: string;
-    message: string;
-    stack?: string;
-    code?: string;
-    syscall?: string;
-    errors?: SanitizedError[];
-}
-
-interface ErrorLike {
-    name?: unknown;
-    message: string;
-    stack?: unknown;
-    code?: unknown;
-    syscall?: unknown;
-    errors?: unknown;
-}
-
+import { SanitizedError, ErrorLike} from "../types/index.js"
 const SECRET_QUERY_PARAMS = "(?:token|key|apikey|api_key|secret|password|auth)";
 
 function scrubText(input?: string): string | undefined {
