@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { isMongoConnected } from "../config/db.js";
-import { isRedisConnected } from "../config/redis.js";
+import { isMongoConnected } from "@/config/db.js";
+import { isRedisConnected } from "@/config/redis.js";
 import { AppError } from "../middleware/errorHandler.js";
 
 const router: Router = Router();

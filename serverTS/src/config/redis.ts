@@ -1,6 +1,6 @@
 import { createClient } from "redis";
 import { env } from "./env.js";
-import { logger, sanitizedError } from "../shared/utils/index.js";
+import { logger, sanitizedError } from "@/shared/utils/index.js";
 
 const redisLogger = logger.child({ module: "Redis" });
 

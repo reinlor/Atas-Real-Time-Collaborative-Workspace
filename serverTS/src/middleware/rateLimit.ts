@@ -1,8 +1,8 @@
-import { redisClient } from "../config/redis.js";
+import { redisClient } from "@/config/redis.js";
 import rateLimit, { type RateLimitRequestHandler } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
-import { env } from "../config/env.js";
-import { logger, sanitizedError } from "../shared/utils/index.js";
+import { env } from "@/config/env.js";
+import { logger, sanitizedError } from "@/shared/utils/index.js";
 
 const rateLimitLogger = logger.child({ module: "RateLimit" });
 

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
-import { logger, sanitizedError } from '../shared/utils/index.js';
+import { logger, sanitizedError } from '@/shared/utils/index.js';
 
 const errLog = logger.child({ module: "Error" })
 

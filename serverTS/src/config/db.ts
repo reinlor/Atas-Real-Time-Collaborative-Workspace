@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { env } from "./env.js";
-import { logger, sanitizedError } from "../shared/utils/index.js";
+import { logger, sanitizedError } from "@/shared/utils/index.js";
 
 const dbLogger = logger.child({ module: "Database" });
 

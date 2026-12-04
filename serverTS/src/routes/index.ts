@@ -5,7 +5,7 @@ import healthRoute from "./health.routes.js"
 import accountRoute from "../modules/account/account.routes.js";
 
 // Middlewares
-import { authRateLimiter } from  "../middleware/rateLimit.js";
+import { authRateLimiter } from  "@/middleware/rateLimit.js";
 
 const router: Router = Router();
 

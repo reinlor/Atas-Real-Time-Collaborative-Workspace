@@ -1,6 +1,6 @@
 import { Account } from "./account.model.js";
-import { AppError } from "../../middleware/errorHandler.js";
-import { logger } from "../../shared/utils/logger.js";
+import { AppError } from "@/middleware/errorHandler.js";
+import { logger } from "@/shared/utils/logger.js";
 import * as util from "./account.utils.js"
 
 // account creation service

@@ -1,6 +1,6 @@
 import * as account from "./account.controller.js"
 import { Router } from "express"
-import auth from "../../middleware/auth.js"
+import auth from "@/middleware/auth.js"
 
 const router: Router = Router();
 

@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { redisClient } from "../config/redis.js";
-import { logger, sanitizedError } from "../shared/utils/index.js";
+import { redisClient } from "@/config/redis.js";
+import { logger, sanitizedError } from "@/shared/utils/index.js";
 
 const cacheLogger = logger.child({ module: "Cache" });
 

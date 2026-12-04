@@ -1,7 +1,7 @@
 import jwt, { VerifyErrors, JwtPayload } from "jsonwebtoken";
-import { env } from "../config/env.js";
+import { env } from "@/config/env.js";
 import { Request, Response, NextFunction } from "express";
-import { sanitizedError } from "../shared/utils/index.js";
+import { sanitizedError } from "@/shared/utils/index.js";
 
 const JWT_SECRET = env.JWT_SECRET;
 

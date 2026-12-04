@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from "express";
 import * as service from "./account.service.js";
-import { success } from "zod";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
