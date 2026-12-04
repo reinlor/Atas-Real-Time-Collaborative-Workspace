@@ -1,13 +1,15 @@
 import { JwtPayload } from "jsonwebtoken";
 
-export interface UserPayload extends JwtPayload {
-  id: string;
-}
-
 declare global {
+    interface UserPayload extends JwtPayload {
+        id: string;
+    }
+
     namespace Express {
         interface Request {
             user?: UserPayload;
         }
     }
 }
+
+export { };

@@ -22,7 +22,7 @@ const authentication = (req: Request, res: Response, next: NextFunction) => {
                 return res.status(403).json({ message: "Invalid Token", error: sanitizedError(err.message) });
             }
 
-            req.user = user;
+            req.user = user as UserPayload;
             next();
         }
     );
