@@ -83,7 +83,8 @@ export const loginAccount = async (input: {
 
     return {
         token,
-        isProduction: util.isProduction
+        isProduction: util.isProduction,
+        user: emailPayload
     }
 }
 
@@ -133,7 +134,11 @@ export const verifyAccount = async (token: string) => {
     await user.save();
 
     return {
-        _id: user._id,
+        data: {
+            _id: user._id,
+            username: user.username,
+            email: user.email
+        },
         isVerified: user.isVerified,
     };
 };
@@ -170,7 +175,7 @@ export const getUsers = async () => { }
 
 // getch user service
 export const findMe = async (id: string) => {
-    const user = Account.findById(id).select('_id username email');
+    const user = await Account.findById(id).select('_id username email').lean();
 
     if (!user) throw new AppError('user not found!', 404);
     return user

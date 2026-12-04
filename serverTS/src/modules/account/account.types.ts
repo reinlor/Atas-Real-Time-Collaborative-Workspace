@@ -1,4 +1,4 @@
-import { HydratedDocument, Model, Types } from 'mongoose';
+import { HydratedDocument, Model, ObjectId, Types } from 'mongoose';
 import { IUser } from './account.schema.js';
 
 export interface IAccountTimestamps {
@@ -37,3 +37,10 @@ export type SafeAccountDTO = Omit<IUser, 'password'> & {
   createdAt?: Date;
   updatedAt?: Date;
 };
+
+// Payload Type Definitions
+export interface GenericUser {
+  _id: Types.ObjectId | string,
+  username: string,
+  email: string
+}

@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import * as service from "./account.service.js";
+import { ApiResponse } from "@/shared/types/apiResponse.js";
+import { GenericUser } from "./account.types.js"
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
@@ -7,13 +9,13 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
         const { username, password, email } = req.body;
         const account = await service.createAccount({ username, password, email });
 
-        return res.status(201).json({
+        const payload: ApiResponse<GenericUser> = {
             success: true,
-            data: {
-                message: "user created successfully",
-                user: account
-            }
-        });
+            message: "user created successfully",
+            data: account
+        }
+
+        return res.status(201).json(payload);
     } catch (err) {
         next(err);
     }
@@ -23,7 +25,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 export const loginUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
-        const { token, isProduction } = await service.loginAccount({ email, password });
+        const { token, isProduction, user } = await service.loginAccount({ email, password });
 
         res.cookie('token', token, {
             httpOnly: true,
@@ -33,10 +35,12 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
-        return res.status(200).json({
+        const payload: ApiResponse<GenericUser> = {
             success: true,
-            message: "user successfully login"
-        })
+            data: user
+        }
+
+        return res.status(200).json(payload)
     } catch (error) {
         next(error)
     }
@@ -50,7 +54,7 @@ export const logoutUser = async (req: Request, res: Response, next: NextFunction
             expires: new Date(0)
         });
 
-        res.status(200).json({ message: 'Logged out successfully' });
+        res.status(200).json({ "success": true });
     } catch (error) {
         next(error)
     }
@@ -71,10 +75,12 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
             maxAge: 30 * 24 * 60 * 60 * 1000
         });
 
-        return res.status(200).json({
+        const payload: ApiResponse<GenericUser> = {
             success: true,
-            message: "user successfully login"
-        })
+            data: googleUser.data
+        }
+
+        return res.status(200).json(payload)
     } catch (error) {
         next(error);
     }
@@ -92,13 +98,12 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
         }
         const user = await service.verifyAccount(token);
 
-        return res.status(200).json({
+        const payload: ApiResponse<GenericUser> = {
             success: true,
-            data: {
-                message: "Your account has been verified",
-                user,
-            },
-        });
+            data: user.data
+        }
+
+        return res.status(200).json(payload);
     } catch (error) {
         next(error);
     }
@@ -111,7 +116,6 @@ export const forgotPassLink = async (req: Request, res: Response, next: NextFunc
 
         return res.status(200).json({
             success: true,
-            message: "Confirmation link will be sent to your email"
         })
     } catch (error) {
         next(error)
@@ -156,13 +160,17 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
         const id = req.user.id;
 
         const user = await service.findMe(id)
-        return res.status(200).json({
+
+        const payload: ApiResponse<GenericUser> = {
             success: true,
             data: {
-                message: "user retrieved successfully",
-                data: user
+                _id: user._id,
+                username: user.username,
+                email: user.email
             }
-        })
+        }
+
+        return res.status(200).json(payload)
     } catch (error) {
         next(error)
     }
