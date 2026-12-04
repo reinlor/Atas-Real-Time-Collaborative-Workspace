@@ -77,6 +77,10 @@ export const loginAccount = async (input: {
         util.generateConfirmationLink(emailPayload).catch((err) =>
             logger.error({ err }, "Background email error (Log In)")
         );
+
+        return {
+            isVerified: false
+        }
     }
 
     const token = util.generateToken(account._id)
@@ -84,7 +88,8 @@ export const loginAccount = async (input: {
     return {
         token,
         isProduction: util.isProduction,
-        user: emailPayload
+        user: emailPayload,
+        isVerified: true
     }
 }
 

@@ -25,7 +25,14 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 export const loginUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
-        const { token, isProduction, user } = await service.loginAccount({ email, password });
+        const { token, isProduction, user, isVerified } = await service.loginAccount({ email, password });
+
+        if (!isVerified || !user) {
+            return res.status(200).json({
+                success: true,
+                emailSent: true
+            })
+        }
 
         res.cookie('token', token, {
             httpOnly: true,
