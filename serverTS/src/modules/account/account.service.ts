@@ -95,6 +95,8 @@ export const loginAccount = async (input: {
 
 // account google login service
 export const googleAccount = async (code: string) => {
+    if (!code) throw new AppError('Google Auth Code is Missing', 404)
+
     const tokens = await util.getGoogleToken(code);
     const payload = await util.verifyGoogleToken(tokens);
 
@@ -129,6 +131,10 @@ export const googleAccount = async (code: string) => {
 
 // account verification service
 export const verifyAccount = async (token: string) => {
+    if (!token || typeof token !== "string") {
+        throw new AppError("Verification token is required", 400);
+    }
+
     const userId = util.verifyToken(token, 1);
     const user = await Account.findById(userId).select("isVerified");
 
@@ -162,6 +168,16 @@ export const resetPassword = async (input: {
     newPassword: string;
     confirmPassword: string;
 }): Promise<void> => {
+    const matchingPassword = input.newPassword === input.confirmPassword;
+
+    if(!input.token){
+        throw new AppError("Missing token", 400)
+    }
+
+    if (matchingPassword) {
+        throw new AppError("password do not match!", 400)
+    }
+
     const userId = util.verifyToken(input.token, 2);
 
     if (input.newPassword !== input.confirmPassword)
@@ -180,6 +196,7 @@ export const getUsers = async () => { }
 
 // getch user service
 export const findMe = async (id: string) => {
+    if (!id) throw new AppError('user not found!', 404);
     const user = await Account.findById(id).select('_id username email').lean();
 
     if (!user) throw new AppError('user not found!', 404);

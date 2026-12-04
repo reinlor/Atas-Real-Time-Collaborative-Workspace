@@ -71,7 +71,6 @@ export const logoutUser = async (req: Request, res: Response, next: NextFunction
 export const googleLogin = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { code } = req.body;
-        if (!code) return res.status(400).json({ message: "Google Auth Code is Missing" });
 
         const googleUser = await service.googleAccount(code);
         res.cookie('token', googleUser.token, {
@@ -97,12 +96,6 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
 export const verifyUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { token } = req.body;
-        if (!token || typeof token !== "string") {
-            return res.status(400).json({
-                success: false,
-                message: "Verification token is required",
-            });
-        }
         const user = await service.verifyAccount(token);
 
         const payload: ApiResponse<GenericUser> = {
@@ -132,19 +125,6 @@ export const forgotPassLink = async (req: Request, res: Response, next: NextFunc
 export const forgotPass = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { token, newPassword, confirmPassword } = req.body
-
-        if (!token)
-            return res.status(400).json({
-                success: false,
-                message: "missing token"
-            });
-
-        if (newPassword !== confirmPassword)
-            return res.status(400).json({
-                success: false,
-                message: "password do not match!"
-            });
-
         await service.resetPassword({ token, newPassword, confirmPassword })
 
         return res.status(200).json({
@@ -160,7 +140,8 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
     try {
         if (!req.user) {
             return res.status(404).json({
-                success: false,
+                status: 'error',
+                statusCode: 404,
                 message: "user not found"
             })
         }
