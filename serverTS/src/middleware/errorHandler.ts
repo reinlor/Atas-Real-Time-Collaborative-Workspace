@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
 import { logger, sanitizedError } from '@/shared/utils/index.js';
+import { ApiErrorResponse } from '@/shared/types/apiResponse.js';
 
 const errLog = logger.child({ module: "Error" })
 
@@ -36,10 +37,12 @@ export const errorHandler: ErrorRequestHandler = (
     `${req.method} ${req.path}`
   );
 
-  res.status(statusCode).json({
+  const payload: ApiErrorResponse = {
     status: 'error',
     statusCode,
     message,
     ...(process.env.NODE_ENV !== 'production' && { stack: sanitizedError(err.stack) }),
-  });
+  }
+
+  res.status(statusCode).json(payload);
 };
