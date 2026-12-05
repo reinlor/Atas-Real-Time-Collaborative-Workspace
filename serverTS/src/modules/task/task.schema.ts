@@ -9,6 +9,9 @@ export const taskSchema = z.object({
         .refine((val) => mongoose.Types.ObjectId.isValid(val), {
             message: "Invalid Mongoose ObjectId",
         })
+        .transform((val) => new mongoose.Types.ObjectId(val))
+        .nullable()
+        .default(null),
 });
 
-export type Task = z.infer<typeof taskSchema>;
+export type ITask = z.infer<typeof taskSchema>;
