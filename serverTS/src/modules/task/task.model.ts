@@ -25,4 +25,4 @@ const taskSchema = new Schema<ITask>({
     { timestamps: true }
 )
 
-export const Task = model<ITask>('Team', taskSchema);
+export const Task = model<ITask>('Task', taskSchema);
