@@ -351,8 +351,26 @@ describe('Account Service (account.service.ts)', () => {
             });
         });
 
-        // Tracked bug: account.service.ts currently calls .select('isVerified'), omitting username and email from the returned data.
-        it.failing('verifies user, saves document, and returns user data', async () => {
+        it('marks user as verified and saves document', async () => {
+            const mockSave = jest.fn<() => Promise<void>>().mockResolvedValueOnce(undefined);
+            const userDoc: Record<string, unknown> = {
+                _id: 'acc-1',
+                isVerified: false,
+                save: mockSave,
+            };
+            mockUtil.verifyToken.mockReturnValueOnce('acc-1');
+            mockAccountModel.findById.mockReturnValueOnce({
+                select: jest.fn<() => Promise<unknown>>().mockResolvedValueOnce(userDoc),
+            });
+
+            const result = await service.verifyAccount('valid-tok');
+
+            expect(userDoc.isVerified).toBe(true);
+            expect(mockSave).toHaveBeenCalledTimes(1);
+            expect(result.isVerified).toBe(true);
+        });
+
+        it.failing('returns projected username and email in user data', async () => {
             const mockSave = jest.fn<() => Promise<void>>().mockResolvedValueOnce(undefined);
             const fullUserDoc: Record<string, unknown> = {
                 _id: 'acc-1',
@@ -380,7 +398,6 @@ describe('Account Service (account.service.ts)', () => {
 
             const result = await service.verifyAccount('valid-tok');
 
-            expect(mockSave).toHaveBeenCalledTimes(1);
             expect(result).toEqual({
                 data: {
                     _id: 'acc-1',
