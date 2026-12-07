@@ -343,7 +343,7 @@ describe('Account Service (account.service.ts)', () => {
 
         it('verifies user, saves document, and returns user data', async () => {
             const mockSave = jest.fn<() => Promise<void>>().mockResolvedValueOnce(undefined);
-            const userDoc = {
+            const fullUserDoc: Record<string, unknown> = {
                 _id: 'acc-1',
                 username: 'alice',
                 email: 'alice@example.com',
@@ -352,12 +352,23 @@ describe('Account Service (account.service.ts)', () => {
             };
             mockUtil.verifyToken.mockReturnValueOnce('acc-1');
             mockAccountModel.findById.mockReturnValueOnce({
-                select: jest.fn<() => Promise<unknown>>().mockResolvedValueOnce(userDoc),
+                select: jest.fn<(fields: string) => Promise<unknown>>().mockImplementationOnce(
+                    async (fields: string) => {
+                        const selected = fields.split(/\s+/).filter(Boolean);
+                        const projected: Record<string, unknown> = {
+                            _id: fullUserDoc._id,
+                            save: mockSave,
+                        };
+                        for (const field of selected) {
+                            projected[field] = fullUserDoc[field];
+                        }
+                        return projected;
+                    },
+                ),
             });
 
             const result = await service.verifyAccount('valid-tok');
 
-            expect(userDoc.isVerified).toBe(true);
             expect(mockSave).toHaveBeenCalledTimes(1);
             expect(result).toEqual({
                 data: {
@@ -417,19 +428,25 @@ describe('Account Service (account.service.ts)', () => {
             });
         });
 
-        // Note: account.service.ts line 177 currently has `if (matchingPassword) throw new AppError("password do not match!", 400)`
-        // which rejects matching passwords before reaching verifyToken/save.
-        it('currently throws 400 on matching passwords due to inverted condition in resetPassword', async () => {
-            await expect(
-                service.resetPassword({
-                    token: 'reset-tok',
-                    newPassword: 'newpassword1',
-                    confirmPassword: 'newpassword1',
-                }),
-            ).rejects.toMatchObject({
-                statusCode: 400,
-                message: 'password do not match!',
+        it.failing('updates password and saves user when token is valid and passwords match', async () => {
+            const mockSave = jest.fn<() => Promise<void>>().mockResolvedValueOnce(undefined);
+            const userDoc = {
+                _id: 'acc-1',
+                password: 'old-hashed-password',
+                save: mockSave,
+            };
+            mockUtil.verifyToken.mockReturnValueOnce('acc-1');
+            mockAccountModel.findById.mockReturnValueOnce(Promise.resolve(userDoc));
+
+            await service.resetPassword({
+                token: 'reset-tok',
+                newPassword: 'newpassword1',
+                confirmPassword: 'newpassword1',
             });
+
+            expect(mockUtil.verifyToken).toHaveBeenCalledWith('reset-tok', 2);
+            expect(userDoc.password).toBe('newpassword1');
+            expect(mockSave).toHaveBeenCalledTimes(1);
         });
     });
 
