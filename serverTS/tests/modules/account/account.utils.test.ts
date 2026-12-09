@@ -148,6 +148,11 @@ describe('Account Utils (account.utils.ts)', () => {
             await expect(utils.verifyPassword('secret', 'hashed')).resolves.toBe(true);
             expect(mockArgon2Verify).toHaveBeenCalledWith('hashed', 'secret');
         });
+
+        it('returns false when argon2 verify throws on a malformed hash', async () => {
+            mockArgon2Verify.mockRejectedValueOnce(new Error('pchstr must contain a $ as first char'));
+            await expect(utils.verifyPassword('secret', 'invalid-hash')).resolves.toBe(false);
+        });
     });
 
     describe('getGoogleToken & verifyGoogleToken', () => {
