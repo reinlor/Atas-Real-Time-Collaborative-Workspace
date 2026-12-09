@@ -76,7 +76,11 @@ export const verifyPassword = async (
     hashPassword: string,
 ): Promise<boolean> => {
     if (!plainPassword || !hashPassword) return false;
-    return await argon2.verify(hashPassword, plainPassword);
+    try {
+        return await argon2.verify(hashPassword, plainPassword);
+    } catch {
+        return false;
+    }
 };
 
 // hash password
