@@ -63,7 +63,7 @@ export const loginAccount = async (input: {
     if (!account) {
         throw new AppError("Invalid email or password", 401)
     }
-    const validPass = await util.validatePassword(input.password, account.password);
+    const validPass = await util.verifyPassword(input.password, account.password);
     if (!validPass) {
         throw new AppError("Invalid email or password", 401)
     };
