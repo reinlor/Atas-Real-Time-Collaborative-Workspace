@@ -3,8 +3,6 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 import { env } from "../../config/env.js";
 import nodemailer from "nodemailer";
 import { ConfirmationUser } from "./account.types.js";
-// TODO: Remove bcrypt after successful argon2 migration
-import bcrypt from "bcrypt";
 import argon2 from "argon2";
 import { OAuth2Client } from "google-auth-library"
 import type { Credentials, TokenPayload } from "google-auth-library";
@@ -71,16 +69,6 @@ export const verifyToken = (token: string, tokenType: 0 | 1 | 2 = 0): string => 
 
     return validUser.id;
 }
-
-// validate password
-// TODO: Remove bcrypt after successful argon2 migration
-export const validatePassword = async (
-    password: string,
-    hashPassword: string,
-): Promise<boolean> => {
-    if (!password || !hashPassword) return false;
-    return bcrypt.compare(password, hashPassword);
-};
 
 // verify password
 export const verifyPassword = async (

@@ -1,6 +1,5 @@
 import { Schema, model } from 'mongoose';
 import { IUser } from './account.schema.js';
-import bcrypt from "bcrypt";
 import { hashPassword } from './account.utils.js';
 
 const SALT_ROUNDS = 10;
