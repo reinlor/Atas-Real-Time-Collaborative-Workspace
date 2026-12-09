@@ -3,7 +3,9 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 import { env } from "../../config/env.js";
 import nodemailer from "nodemailer";
 import { ConfirmationUser } from "./account.types.js";
+// TODO: Remove bcrypt after successful argon2 migration
 import bcrypt from "bcrypt";
+import argon2 from "argon2";
 import { OAuth2Client } from "google-auth-library"
 import type { Credentials, TokenPayload } from "google-auth-library";
 
@@ -60,9 +62,9 @@ export const generateConfirmationLink = async (user: ConfirmationUser, isChangeP
 }
 
 // verify token
-export const verifyToken = (token: string, tokenType: 0 | 1 | 2 = 0 ): string => {
+export const verifyToken = (token: string, tokenType: 0 | 1 | 2 = 0): string => {
     // 0 = JWT_SECRET | 1 = JWT_VERIFY | 2 = JWT_FORGOT
-    const jwtToken = [JWT_SECRET, JWT_VERIFY, JWT_FORGOT]; 
+    const jwtToken = [JWT_SECRET, JWT_VERIFY, JWT_FORGOT];
 
     const validUser = jwt.verify(token, jwtToken[tokenType]) as JwtPayload
     if (!validUser) throw new Error("Invalid Token")
@@ -71,6 +73,7 @@ export const verifyToken = (token: string, tokenType: 0 | 1 | 2 = 0 ): string =>
 }
 
 // validate password
+// TODO: Remove bcrypt after successful argon2 migration
 export const validatePassword = async (
     password: string,
     hashPassword: string,
@@ -78,6 +81,25 @@ export const validatePassword = async (
     if (!password || !hashPassword) return false;
     return bcrypt.compare(password, hashPassword);
 };
+
+export const verifyPassword = async (
+    plainPassword: string,
+    hashPassword: string,
+): Promise<boolean> => {
+    if (!plainPassword || !hashPassword) return false;
+    return await argon2.verify(hashPassword, plainPassword);
+};
+
+export const hashPassword = async (
+    plainPassword: string
+): Promise<string> => {
+    return await argon2.hash(plainPassword, {
+        type: argon2.argon2id,
+        memoryCost: 19456,
+        timeCost: 2,
+        parallelism: 1,
+    });
+}
 
 // get google OAuth token
 export const getGoogleToken = async (
