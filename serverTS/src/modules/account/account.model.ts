@@ -1,8 +1,6 @@
 import { Schema, model } from 'mongoose';
 import { IUser } from './account.schema.js';
-import bcrypt from "bcrypt";
-
-const SALT_ROUNDS = 10;
+import { hashPassword } from './account.utils.js';
 
 const accountSchema = new Schema<IUser>(
   {
@@ -36,7 +34,7 @@ const accountSchema = new Schema<IUser>(
 accountSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
 
-  this.password = await bcrypt.hash(this.password, SALT_ROUNDS);
+  this.password = await hashPassword(this.password);
 })
 
 export const Account = model<IUser>('Account', accountSchema);

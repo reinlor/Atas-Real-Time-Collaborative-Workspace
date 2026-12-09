@@ -38,10 +38,13 @@ jest.unstable_mockModule('google-auth-library', () => ({
     })),
 }));
 
-const mockBcryptCompare = jest.fn<(...args: unknown[]) => Promise<boolean>>();
-jest.unstable_mockModule('bcrypt', () => ({
+const mockArgon2Verify = jest.fn<(...args: unknown[]) => Promise<boolean>>();
+const mockArgon2Hash = jest.fn<(...args: unknown[]) => Promise<string>>();
+jest.unstable_mockModule('argon2', () => ({
     default: {
-        compare: mockBcryptCompare,
+        verify: mockArgon2Verify,
+        hash: mockArgon2Hash,
+        argon2id: 2,
     },
 }));
 
@@ -133,17 +136,22 @@ describe('Account Utils (account.utils.ts)', () => {
         });
     });
 
-    describe('validatePassword', () => {
+    describe('verifyPassword', () => {
         it('returns false immediately when password or hash is empty', async () => {
-            await expect(utils.validatePassword('', 'hash')).resolves.toBe(false);
-            await expect(utils.validatePassword('pass', '')).resolves.toBe(false);
-            expect(mockBcryptCompare).not.toHaveBeenCalled();
+            await expect(utils.verifyPassword('', 'hash')).resolves.toBe(false);
+            await expect(utils.verifyPassword('pass', '')).resolves.toBe(false);
+            expect(mockArgon2Verify).not.toHaveBeenCalled();
         });
 
-        it('delegates to bcrypt.compare when both arguments are provided', async () => {
-            mockBcryptCompare.mockResolvedValueOnce(true);
-            await expect(utils.validatePassword('secret', 'hashed')).resolves.toBe(true);
-            expect(mockBcryptCompare).toHaveBeenCalledWith('secret', 'hashed');
+        it('delegates to argon2 verify when both arguments are provided', async () => {
+            mockArgon2Verify.mockResolvedValueOnce(true);
+            await expect(utils.verifyPassword('secret', 'hashed')).resolves.toBe(true);
+            expect(mockArgon2Verify).toHaveBeenCalledWith('hashed', 'secret');
+        });
+
+        it('returns false when argon2 verify throws on a malformed hash', async () => {
+            mockArgon2Verify.mockRejectedValueOnce(new Error('pchstr must contain a $ as first char'));
+            await expect(utils.verifyPassword('secret', 'invalid-hash')).resolves.toBe(false);
         });
     });
 

@@ -1,6 +1,6 @@
 allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
-  bcrypt: true
+  argon2: true
   esbuild: true
   protobufjs: true
