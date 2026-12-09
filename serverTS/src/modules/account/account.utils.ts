@@ -82,6 +82,7 @@ export const validatePassword = async (
     return bcrypt.compare(password, hashPassword);
 };
 
+// verify password
 export const verifyPassword = async (
     plainPassword: string,
     hashPassword: string,
@@ -90,6 +91,7 @@ export const verifyPassword = async (
     return await argon2.verify(hashPassword, plainPassword);
 };
 
+// hash password
 export const hashPassword = async (
     plainPassword: string
 ): Promise<string> => {
