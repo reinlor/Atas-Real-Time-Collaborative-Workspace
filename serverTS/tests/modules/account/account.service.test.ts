@@ -1,3 +1,4 @@
+import { verifyPassword } from '@/modules/account/account.utils.js';
 import { jest, describe, expect, it, beforeEach } from '@jest/globals';
 
 const mockAccountModel = {
@@ -19,7 +20,7 @@ const mockUtil = {
     generateConfirmationToken: jest.fn(),
     generateConfirmationLink: jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
     verifyToken: jest.fn<(token: string, type?: number) => string>(),
-    validatePassword: jest.fn<(pw: string, hash: string) => Promise<boolean>>(),
+    verifyPassword: jest.fn<(pw: string, hash: string) => Promise<boolean>>(),
     getGoogleToken: jest.fn<(code: string) => Promise<unknown>>(),
     verifyGoogleToken: jest.fn<(tokens: unknown) => Promise<unknown>>(),
 };
@@ -46,7 +47,7 @@ beforeEach(() => {
     mockUtil.generateConfirmationToken.mockReset();
     mockUtil.generateConfirmationLink.mockReset();
     mockUtil.verifyToken.mockReset();
-    mockUtil.validatePassword.mockReset();
+    mockUtil.verifyPassword.mockReset();
     mockUtil.getGoogleToken.mockReset();
     mockUtil.verifyGoogleToken.mockReset();
     mockUtil.generateConfirmationLink.mockResolvedValue(undefined);
@@ -170,7 +171,7 @@ describe('Account Service (account.service.ts)', () => {
                 _id: 'acc-1',
                 password: 'hashed',
             });
-            mockUtil.validatePassword.mockResolvedValueOnce(false);
+            mockUtil.verifyPassword.mockResolvedValueOnce(false);
 
             await expect(
                 service.loginAccount({ email: 'user@example.com', password: 'wrong' }),
@@ -188,7 +189,7 @@ describe('Account Service (account.service.ts)', () => {
                 password: 'hashed',
                 isVerified: false,
             });
-            mockUtil.validatePassword.mockResolvedValueOnce(true);
+            mockUtil.verifyPassword.mockResolvedValueOnce(true);
 
             const result = await service.loginAccount({
                 email: 'alice@example.com',
@@ -211,7 +212,7 @@ describe('Account Service (account.service.ts)', () => {
                 password: 'hashed',
                 isVerified: true,
             });
-            mockUtil.validatePassword.mockResolvedValueOnce(true);
+            mockUtil.verifyPassword.mockResolvedValueOnce(true);
             mockUtil.generateToken.mockReturnValueOnce('jwt-token-123');
 
             const result = await service.loginAccount({
