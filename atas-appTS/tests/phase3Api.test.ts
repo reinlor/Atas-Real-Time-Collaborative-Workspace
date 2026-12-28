@@ -42,7 +42,42 @@ describe("Phase 3 API helpers", () => {
   });
 
   it("uses the kanban endpoints, methods, and payloads", async () => {
-    const card = { title: "Card" };
+    const createdBoard = {
+      _id: "b1",
+      title: "Roadmap",
+      owner: "u1",
+      team: null,
+      columns: [],
+    };
+    const createdCard = {
+      _id: "c1",
+      boardId: "b1",
+      columnId: "c1",
+      title: "Card",
+      description: "",
+      position: 0,
+      labels: [],
+      dueDate: null,
+      assignedTo: [],
+    };
+    vi.mocked(apiRequest)
+      .mockResolvedValueOnce({ items: [createdBoard], page: 1, limit: 20, total: 1, totalPages: 1 } as never)
+      .mockResolvedValueOnce(createdBoard as never)
+      .mockResolvedValueOnce(createdBoard as never)
+      .mockResolvedValueOnce({ message: "Board updated", board: createdBoard } as never)
+      .mockResolvedValueOnce({ message: "Column created", column: { _id: "col1", title: "Doing", position: 0, cards: [] } } as never)
+      .mockResolvedValueOnce({ message: "Column renamed", column: { _id: "col1", title: "Done", position: 0, cards: [] } } as never)
+      .mockResolvedValueOnce({ message: "Board deleted" } as never)
+      .mockResolvedValueOnce(createdCard as never)
+      .mockResolvedValueOnce({ message: "Card moved", card: createdCard } as never)
+      .mockResolvedValueOnce({ message: "Card updated", card: createdCard } as never)
+      .mockResolvedValueOnce({ message: "Card deleted" } as never);
+    const card = {
+      boardId: "b1",
+      columnId: "c1",
+      title: "Card",
+      description: "",
+    };
     const move = {
       cardId: "c1",
       sourceColumnId: "a",
@@ -51,12 +86,12 @@ describe("Phase 3 API helpers", () => {
     };
     await kanbanApi.listBoards(2, 5);
     await kanbanApi.getBoard("b1");
-    await kanbanApi.createBoard({ title: "Roadmap" });
+    expect(await kanbanApi.createBoard({ title: "Roadmap" })).toEqual(createdBoard);
     await kanbanApi.updateBoard("b1", { title: "Plan" });
     await kanbanApi.addColumn("b1", "Doing");
     await kanbanApi.renameColumn("b1", "c1", "Done");
     await kanbanApi.deleteBoard("b1");
-    await kanbanApi.createCard(card);
+    expect(await kanbanApi.createCard(card)).toEqual(createdCard);
     await kanbanApi.moveCard(move);
     await kanbanApi.updateCard("c1", card);
     await kanbanApi.deleteCard("c1");

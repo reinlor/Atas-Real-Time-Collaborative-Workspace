@@ -2,7 +2,8 @@ export interface BoardColumn {
   _id: string;
   title: string;
   position: number;
-  cards: string[];
+  // Board reads populate this array; mutations can return stored card IDs.
+  cards: Array<Card | string>;
 }
 export interface Board {
   _id: string;
@@ -29,8 +30,11 @@ export interface PageInfo {
   hasMore: boolean;
 }
 export interface BoardList {
-  boards: Board[];
-  pagination: PageInfo;
+  items: Board[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 export interface CardMove {
   cardId: string;

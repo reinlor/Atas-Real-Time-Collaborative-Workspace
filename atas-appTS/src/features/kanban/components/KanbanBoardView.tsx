@@ -45,6 +45,9 @@ export default function KanbanBoardView({
   onStartAddColumn,
 }: KanbanBoardViewProps) {
   const { containerRef, onDragStart, onDragEnd: stopAutoScroll } = useKanbanAutoScroll();
+  const columns = Array.isArray(board.columns)
+    ? board.columns.filter((column) => Boolean(column && typeof column._id === "string"))
+    : [];
 
   return (
     <DragDropContext
@@ -55,7 +58,7 @@ export default function KanbanBoardView({
       }}
     >
       <div ref={containerRef} className="scrollbar-thin scrollbar-thumb-brand flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden pb-2 sm:gap-4">
-        {board.columns.map((column) => (
+        {columns.map((column) => (
           <KanbanColumn
             key={column._id}
             column={column}
@@ -65,7 +68,7 @@ export default function KanbanBoardView({
             canEdit={canEdit}
           />
         ))}
-        {canEdit && board.columns.length < MAX_COLUMNS && (
+        {canEdit && columns.length < MAX_COLUMNS && (
           <div className="w-[min(84vw,18rem)] shrink-0 sm:w-72">
             {isAddingColumn ? (
               <CardSurface className="gap-3 border-border bg-card p-3 shadow-none">
@@ -84,16 +87,16 @@ export default function KanbanBoardView({
             ) : (
               <button type="button" onClick={onStartAddColumn} className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-dashed border-border bg-card/40 px-4 py-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:border-brand/50 hover:bg-brand/5 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Plus aria-hidden="true" className="size-4" />
-                {board.columns.length === 0 ? "Add your first column" : "Add column"}
-                <Badge variant="outline" className="ml-auto text-muted-foreground">{board.columns.length}/{MAX_COLUMNS}</Badge>
+                {columns.length === 0 ? "Add your first column" : "Add column"}
+                <Badge variant="outline" className="ml-auto text-muted-foreground">{columns.length}/{MAX_COLUMNS}</Badge>
               </button>
             )}
           </div>
         )}
-        {board.columns.length >= MAX_COLUMNS && (
+        {columns.length >= MAX_COLUMNS && (
           <p className="w-[min(84vw,18rem)] shrink-0 px-2 py-3 text-xs text-muted-foreground sm:w-72">Maximum of {MAX_COLUMNS} columns reached.</p>
         )}
-        {board.columns.length === 0 && !canEdit && (
+        {columns.length === 0 && !canEdit && (
           <p className="w-[min(84vw,18rem)] shrink-0 px-2 py-3 text-xs text-muted-foreground sm:w-72">A board owner or team editor can create the first column.</p>
         )}
       </div>

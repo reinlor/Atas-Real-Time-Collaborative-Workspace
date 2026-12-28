@@ -26,6 +26,12 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
 
   useEffect(() => setColumnTitle(column.title), [column.title]);
 
+  const cards = Array.isArray(column.cards)
+    ? column.cards.filter((card): card is Card => Boolean(
+        card && typeof card === "object" && typeof card._id === "string",
+      ))
+    : [];
+
   const submitCard = async (): Promise<void> => {
     if (!title.trim()) return;
     const wasCreated = await onAddCard(column._id, title.trim());
@@ -66,7 +72,7 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
             )}
           </div>
         )}
-        <Badge variant="secondary" className="shrink-0">{column.cards.length}</Badge>
+        <Badge variant="secondary" className="shrink-0">{cards.length}</Badge>
       </div>
 
       <Droppable droppableId={column._id}>
@@ -76,9 +82,9 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
             {...provided.droppableProps}
             className={`scrollbar-thin scrollbar-thumb-brand flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-lg p-1 transition-colors ${snapshot.isDraggingOver ? "border border-dashed border-brand/50 bg-brand/5" : ""}`}
           >
-            {column.cards.map((card, index) => <KanbanCard key={card._id} card={card} index={index} onSelect={onSelectCard} canEdit={canEdit} />)}
+            {cards.map((card, index) => <KanbanCard key={card._id} card={card} index={index} onSelect={onSelectCard} canEdit={canEdit} />)}
             {provided.placeholder}
-            {column.cards.length === 0 && !snapshot.isDraggingOver && (
+            {cards.length === 0 && !snapshot.isDraggingOver && (
               <div className="flex min-h-20 items-center justify-center rounded-lg border border-dashed border-border/80 px-3 text-center text-xs text-muted-foreground">Drop a card here or add one below.</div>
             )}
           </div>

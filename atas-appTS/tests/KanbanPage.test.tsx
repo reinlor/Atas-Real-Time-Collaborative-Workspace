@@ -61,8 +61,11 @@ describe("KanbanPage", () => {
     vi.mocked(kanbanApi.listBoards)
       .mockReset()
       .mockResolvedValue({
-        boards: [board],
-        pagination: { page: 1, limit: 20, count: 1, hasMore: false },
+        items: [board],
+        page: 1,
+        limit: 20,
+        total: 1,
+        totalPages: 1,
       } as never);
     vi.mocked(teamApi.list)
       .mockReset()
@@ -89,8 +92,11 @@ describe("KanbanPage", () => {
   it("loads and selects boards, allowing owner actions", async () => {
     const userEventSetup = userEvent.setup();
     vi.mocked(kanbanApi.listBoards).mockResolvedValue({
-      boards: [board, { ...board, _id: "b2", title: "Archive" }],
-      pagination: { page: 1, limit: 20, count: 2, hasMore: false },
+      items: [board, { ...board, _id: "b2", title: "Archive" }],
+      page: 1,
+      limit: 20,
+      total: 2,
+      totalPages: 1,
     } as never);
     render(<KanbanPage />);
     expect(
@@ -108,8 +114,11 @@ describe("KanbanPage", () => {
   it("shows a read-only board for a non-owner without editor membership", async () => {
     vi.mocked(useAuth).mockReturnValue({ user: { _id: "viewer" } } as never);
     vi.mocked(kanbanApi.listBoards).mockResolvedValue({
-      boards: [{ ...board, owner: "other" }],
-      pagination: { page: 1, limit: 20, count: 1, hasMore: false },
+      items: [{ ...board, owner: "other" }],
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
     } as never);
     render(<KanbanPage />);
     expect(

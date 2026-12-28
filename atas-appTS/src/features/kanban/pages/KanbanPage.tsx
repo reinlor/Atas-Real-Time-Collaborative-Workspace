@@ -37,6 +37,10 @@ function apiMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
+
 export default function KanbanPage() {
   const { user } = useAuth();
   const [boards, setBoards] = useState<LoadedBoard[]>([]);
@@ -58,6 +62,10 @@ export default function KanbanPage() {
     () => boards.find((item) => item._id === selectedBoardId) ?? null,
     [boards, selectedBoardId],
   );
+  useEffect(() => {
+    if (boards.some((item) => item._id === selectedBoardId)) return;
+    setSelectedBoardId(boards[0]?._id ?? "");
+  }, [boards, selectedBoardId]);
   const ownedTeams = useMemo(
     () => teams.filter((team) => team.owner?._id === user?._id),
     [teams, user?._id],
@@ -89,12 +97,28 @@ export default function KanbanPage() {
           teamApi.list(),
         ]);
         if (!active) return;
-        const loadedBoards = boardResponse?.boards ?? [];
-        setBoards(loadedBoards as unknown as LoadedBoard[]);
-        setSelectedBoardId(loadedBoards[0]?._id ?? "");
+        const loadedBoards = (Array.isArray(boardResponse?.items) ? boardResponse.items : []).filter(
+          (item): item is Board => Boolean(item && typeof item._id === "string"),
+        ).map((item) => ({
+          ...item,
+          columns: Array.isArray(item.columns)
+            ? item.columns.filter((column) => column && typeof column._id === "string").map((column) => ({
+                ...column,
+                cards: Array.isArray(column.cards)
+                  ? column.cards.filter((card): card is Card => Boolean(card && typeof card === "object" && "_id" in card && typeof card._id === "string"))
+                  : [],
+              }))
+            : [],
+        }));
+        setBoards(loadedBoards);
+        setSelectedBoardId((current) =>
+          loadedBoards.some((item) => item._id === current)
+            ? current
+            : loadedBoards[0]?._id ?? "",
+        );
         setTeams(teamResponse?.teams ?? []);
       } catch (error) {
-        if (active)
+        if (active && !isAbortError(error))
           toast.error(apiMessage(error, "Failed to load boards and teams."));
       } finally {
         if (active) setIsLoading(false);
@@ -120,19 +144,21 @@ export default function KanbanPage() {
     const socket = createSocket();
     socketRef.current = socket;
     const boardId = board._id;
-    const onPresence = ({ users }: { users: Participant[] }) =>
-      setParticipants(users ?? []);
-    const onCardMoved = ({
-      cardId,
-      sourceColumnId,
-      destinationColumnId,
-      newPosition,
-    }: {
+    const onPresence = (payload: { users?: Participant[] } | null | undefined) =>
+      setParticipants(Array.isArray(payload?.users)
+        ? payload.users.filter((participant) => participant && typeof participant.id === "string")
+        : []);
+    const onCardMoved = (payload: {
       cardId: string;
       sourceColumnId: string;
       destinationColumnId: string;
       newPosition: number;
-    }) => {
+    } | null | undefined) => {
+      if (!payload || typeof payload.cardId !== "string" ||
+          typeof payload.sourceColumnId !== "string" ||
+          typeof payload.destinationColumnId !== "string" ||
+          !Number.isInteger(payload.newPosition) || payload.newPosition < 0) return;
+      const { cardId, sourceColumnId, destinationColumnId, newPosition } = payload;
       setBoards((current) =>
         current.map((item) => {
           if (item._id !== boardId) return item;
@@ -256,7 +282,8 @@ export default function KanbanPage() {
           columnId,
           title,
         });
-        const createdCard = response.card;
+        const createdCard = response;
+        if (!createdCard?._id) throw new Error("The server returned an invalid card.");
         setBoards((current) =>
           current.map((item) =>
             item._id === board._id
@@ -290,7 +317,8 @@ export default function KanbanPage() {
         const response = await kanbanApi.createBoard({
           title,
           teamId: newBoardTeamId || undefined,
-        } as Partial<Board>);
+        });
+        if (!response?._id) throw new Error("The server returned an invalid board.");
         const createdBoard: LoadedBoard = { ...response, columns: [] };
         setBoards((current) => [createdBoard, ...current]);
         setSelectedBoardId(createdBoard._id);
@@ -312,9 +340,10 @@ export default function KanbanPage() {
       if (!board || !canEditBoard || !title) return;
       try {
         const response = await kanbanApi.addColumn(board._id, title);
-        const createdColumn =
-          (response as unknown as { column?: KanbanColumnData }).column ??
-          (response as unknown as KanbanColumnData);
+        const createdColumn = response.column
+          ? { ...response.column, cards: [] }
+          : undefined;
+        if (!createdColumn?._id) throw new Error("The server returned an invalid column.");
         setBoards((current) =>
           current.map((item) =>
             item._id === board._id
@@ -341,9 +370,14 @@ export default function KanbanPage() {
           columnId,
           title,
         );
-        const renamed =
-          (response as unknown as { column?: KanbanColumnData }).column ??
-          (response as unknown as KanbanColumnData);
+        const renamed = response.column
+          ? {
+              ...response.column,
+              cards:
+                board.columns.find((column) => column._id === columnId)?.cards ?? [],
+            }
+          : undefined;
+        if (!renamed?._id) throw new Error("The server returned an invalid column.");
         setBoards((current) =>
           current.map((item) =>
             item._id === board._id
@@ -392,7 +426,7 @@ export default function KanbanPage() {
       if (!board || !isBoardOwner) return;
       const teamId = event.target.value || null;
       try {
-        await kanbanApi.updateBoard(board._id, { teamId } as Partial<Board>);
+        await kanbanApi.updateBoard(board._id, { teamId });
         setBoards((current) =>
           current.map((item) =>
             item._id === board._id ? { ...item, team: teamId } : item,
