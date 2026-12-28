@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import NotificationBell from '@/features/notifications/components/NotificationBell';
 
 interface HeaderProps {
   notificationSlot?: ReactNode;
@@ -52,7 +53,7 @@ export default function Header({ notificationSlot }: HeaderProps) {
     <header className="flex items-center justify-between border-b border-divider bg-main px-4 py-3 sm:px-6 sm:py-4">
       <h1 className="text-lg font-semibold text-primary">{title}</h1>
       <div className="flex items-center gap-4">
-        {notificationSlot ?? <div aria-label="Notification slot" className="min-w-0" />}
+        {notificationSlot ?? <NotificationBell />}
         <div className="relative" ref={profileRef}>
           <button
             type="button"
