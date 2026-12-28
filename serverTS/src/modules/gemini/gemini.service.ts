@@ -1,29 +1,19 @@
-import { ai } from '@/config/gemini.js';
-import { env } from '@/config/env.js';
+import { AppError } from "@/middleware/errorHandler.js";
+import { logger, sanitizedError } from "@/shared/utils/index.js";
+import { generateTextFromGemini } from "./gemini.model.js";
+import type { GeneratePromptResponseDTO } from "./gemini.types.js";
 
-const TASK_SYSTEM_INSTRUCTION = `You are an expert project management AI. Your job is to generate clear, structured, well-formatted Markdown for task management. 
-- OUTPUT ONLY VALID RAW MARKDOWN. 
-- Do not wrap the output in triple backtick markdown code blocks (e.g., do NOT start with \`\`\`markdown).
-- Do not include conversational intros, outros, or explanations before or after the text.`;
+const geminiLogger = logger.child({ module: "GeminiService" });
 
-export const generateTaskMarkdown = async (promptText: string): Promise<string> => {
+export async function generatePrompt(prompt: string): Promise<GeneratePromptResponseDTO> {
     try {
-        const response = await ai.models.generateContent({
-            model: env.GEMINI_MODEL,
-            contents: promptText,
-            config: {
-                systemInstruction: TASK_SYSTEM_INSTRUCTION,
-                temperature: 0.2,
-            },
-        });
-
-        if (!response.text) {
-            throw new Error('Gemini returned an empty response');
+        const markdown = await generateTextFromGemini(prompt);
+        if (!markdown) {
+            throw new Error("Gemini returned an empty response");
         }
-
-        return response.text;
+        return { markdown };
     } catch (error) {
-        console.error('Error in AI Model:', error);
-        throw new Error('Failed to generate content from Gemini API');
+        geminiLogger.error({ err: sanitizedError(error) }, "Failed to generate content from Gemini API");
+        throw new AppError("Failed to generate content from Gemini API", 500);
     }
-};
+}

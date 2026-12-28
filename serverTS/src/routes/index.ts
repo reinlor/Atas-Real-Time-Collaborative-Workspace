@@ -6,6 +6,7 @@ import healthRoute from "./health.routes.js"
 import accountRoute from "../modules/account/account.routes.js";
 import taskRoute from "../modules/task/task.routes.js";
 import teamRoute from "../modules/team/team.routes.js";
+import geminiRoute from "../modules/gemini/gemini.routes.js";
 import activityRoute from "../modules/activity/activity.routes.js";
 import notificationRoute from "../modules/notification/notification.routes.js";
 import dashboardRoute from "../modules/dashboard/dashboard.routes.js";
@@ -32,6 +33,9 @@ router.use('/task', apiRateLimiter, auth, taskRoute);
 
 // Teams
 router.use('/team', apiRateLimiter, auth, teamRoute);
+
+// Gemini task Markdown generation
+router.use('/ai', apiRateLimiter, auth, geminiRoute);
 
 // Notifications
 router.use('/notification', apiRateLimiter, auth, notificationRoute);
