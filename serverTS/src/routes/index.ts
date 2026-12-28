@@ -8,6 +8,7 @@ import taskRoute from "../modules/task/task.routes.js";
 import teamRoute from "../modules/team/team.routes.js";
 import activityRoute from "../modules/activity/activity.routes.js";
 import notificationRoute from "../modules/notification/notification.routes.js";
+import dashboardRoute from "../modules/dashboard/dashboard.routes.js";
 
 import { getMe, logoutUser, loginUser, createUser } from "@/modules/account/account.controller.js";
 
@@ -36,5 +37,8 @@ router.use('/notification', apiRateLimiter, auth, notificationRoute);
 
 // Activity feed
 router.use('/activity', apiRateLimiter, auth, activityRoute);
+
+// Dashboard
+router.use('/dashboard', apiRateLimiter, auth, dashboardRoute);
 
 export default router;
