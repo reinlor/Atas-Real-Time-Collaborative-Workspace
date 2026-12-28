@@ -7,12 +7,12 @@ import AppLayout from '@/app/layouts/AppLayout';
 
 const VerifyEmailPage = lazy(async () => import('@/features/auth/pages/VerifyEmailPage').then((module) => ({ default: module.VerifyEmailPage })));
 const ResetPasswordPage = lazy(async () => import('@/features/auth/pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })));
-const PlaceholderPage = lazy(() => import('@/app/PlaceholderPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const TaskListPage = lazy(() => import('@/features/tasks/pages/TaskListPage'));
 const TaskEditorPage = lazy(() => import('@/features/tasks/pages/TaskEditorPage'));
 const ActivityLogPage = lazy(() => import('@/features/activity/pages/ActivityLogPage').then((module) => ({ default: module.ActivityLogPage })));
 const TeamPage = lazy(() => import('@/features/teams/pages/TeamPage'));
+const KanbanPage = lazy(() => import('@/features/kanban/pages/KanbanPage'));
 
 function LoadingState() {
   return (
@@ -45,7 +45,7 @@ function App() {
             <Route path="/task/:id" element={<TaskEditorPage />} />
             <Route path="/log" element={<ActivityLogPage />} />
             <Route path="/team" element={<TeamPage />} />
-            <Route path="/kanban" element={<PlaceholderPage title="Kanban" />} />
+            <Route path="/kanban" element={<KanbanPage />} />
           </Route>
         </Route>
       </Routes>
