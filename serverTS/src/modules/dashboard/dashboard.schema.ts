@@ -1,29 +1,35 @@
-import { z } from 'zod';
-import mongoose from 'mongoose';
+import { z } from "zod";
+import mongoose from "mongoose";
 
-const statSchema = z.object({
+export const dashboardStatSchema = z.object({
     totalTask: z.number().default(0),
     inProgress: z.number().default(0),
     completed: z.number().default(0),
     shared: z.number().default(0),
-})
+});
 
-const taskSchema = z.object({
-    title: z.string().min(3).max(250),
-    status: z.string().min(3).max(250),
-    timestamp: z.coerce.date().default(() => new Date())
-})
+export const recentTaskSchema = z.object({
+    title: z.string(),
+    status: z.string(),
+    timestamp: z.coerce.date().default(() => new Date()),
+});
 
-const dashboardSchema = z.object({
-    stats: z.object(statSchema),
-    recentTask: z.array(taskSchema),
-    userId: z.string()
-        .refine((val) => mongoose.Types.ObjectId.isValid(val), {
+export const dashboardSchema = z.object({
+    stats: dashboardStatSchema.default(() => ({
+        totalTask: 0,
+        inProgress: 0,
+        completed: 0,
+        shared: 0,
+    })),
+    recentTask: z.array(recentTaskSchema).max(10).default([]),
+    userId: z.union([
+        z.instanceof(mongoose.Types.ObjectId),
+        z.string().refine((value) => mongoose.Types.ObjectId.isValid(value), {
             message: "Invalid Mongoose ObjectId",
-        })
-        .transform((val) => new mongoose.Types.ObjectId(val))
-        .nullable()
-        .default(null),
-})
+        }).transform((value) => new mongoose.Types.ObjectId(value)),
+    ]),
+});
 
 export type IDashboard = z.infer<typeof dashboardSchema>;
+export type DashboardStats = z.infer<typeof dashboardStatSchema>;
+export type RecentTaskSnapshot = z.infer<typeof recentTaskSchema>;
