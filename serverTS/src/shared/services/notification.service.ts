@@ -26,7 +26,8 @@ export async function createAndEmitNotification({
         });
         await invalidateUserCaches(userId);
 
-        getIO().to(userId.toString()).emit("new_notification", notification);
+        const notificationRoom = String(userId);
+        getIO().to(notificationRoom).emit("new_notification", notification);
 
         return notification;
     } catch (error) {

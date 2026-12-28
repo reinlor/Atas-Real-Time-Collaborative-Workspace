@@ -9,6 +9,8 @@ declare global {
 declare module "socket.io" {
     interface SocketData {
         user?: UserPayload;
+        boardId?: string;
+        taskId?: string;
     }
 }
 
