@@ -46,9 +46,9 @@ function getGreeting() {
 }
 
 function formatDate(value?: string) {
-  if (!value) return 'Date unavailable';
+  if (!value) return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  if (Number.isNaN(date.getTime())) return null;
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -59,13 +59,15 @@ function DashboardStat({ icon: Icon, label, value, isLoading }: {
   isLoading: boolean;
 }) {
   return (
-    <Card size="sm" className="border-border bg-card shadow-none">
+    <Link to="/tasks" className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-main">
+    <Card size="sm" className="h-full border-border bg-card shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
       <CardHeader className="grid-cols-[1fr_auto] items-center gap-3">
         <CardTitle className="text-sm font-normal text-muted-foreground">{label}</CardTitle>
         <CardAction><span className="flex size-9 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon aria-hidden="true" className="size-4" /></span></CardAction>
       </CardHeader>
-      <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <p className="text-2xl font-semibold tracking-tight text-foreground">{value}</p>}</CardContent>
+      <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <p className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">{value}</p>}</CardContent>
     </Card>
+    </Link>
   );
 }
 
@@ -116,10 +118,10 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 sm:space-y-8">
       <Card className="relative overflow-hidden border-border bg-gradient-to-br from-brand/10 via-card to-card shadow-none">
-        <CardContent className="flex flex-col gap-7 p-5 sm:p-8 lg:flex-row lg:items-end lg:justify-between lg:p-9">
+        <CardContent className="flex flex-col gap-6 px-6 py-6 md:flex-row md:items-end md:justify-between md:px-7">
           <div className="max-w-2xl">
             <Badge variant="outline" className="mb-4 border-brand/20 bg-brand/10 text-brand">Your workspace</Badge>
-            <p className="text-sm text-muted-foreground">{getGreeting()}{user?.username ? `, ${user.username}` : ''}</p>
+            <p className="text-sm text-muted-foreground">{getGreeting()}{user?.username ? `, ${user.username}` : ''} · {new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl lg:text-4xl">Make space for focused work.</h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Keep your tasks moving and stay in sync with everything happening across your workspace.</p>
           </div>
