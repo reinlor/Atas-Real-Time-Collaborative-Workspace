@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { ResetPasswordPage } from "@/features/auth/pages/ResetPasswordPage";
 import { setNewPassword } from "@/features/auth/api/authApi";
 vi.mock("@/features/auth/api/authApi", () => ({
@@ -13,7 +14,7 @@ describe("ResetPasswordPage", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/?token=t"]}>
-        <ResetPasswordPage />
+        <ThemeProvider><ResetPasswordPage /></ThemeProvider>
       </MemoryRouter>,
     );
     await user.type(screen.getByLabelText("New password"), "password1");
@@ -25,7 +26,7 @@ describe("ResetPasswordPage", () => {
     vi.mocked(setNewPassword).mockResolvedValueOnce(undefined as never);
     render(
       <MemoryRouter initialEntries={["/?token=t"]}>
-        <ResetPasswordPage />
+        <ThemeProvider><ResetPasswordPage /></ThemeProvider>
       </MemoryRouter>,
     );
     await user.type(screen.getByLabelText("New password"), "password1");
@@ -45,7 +46,7 @@ describe("ResetPasswordPage", () => {
     vi.mocked(setNewPassword).mockRejectedValueOnce(new Error("Rejected"));
     render(
       <MemoryRouter initialEntries={["/?token=t"]}>
-        <ResetPasswordPage />
+        <ThemeProvider><ResetPasswordPage /></ThemeProvider>
       </MemoryRouter>,
     );
     await user.type(screen.getByLabelText("New password"), "password1");

@@ -63,8 +63,8 @@ describe("ActivityLogPage", () => {
     expect(await screen.findByText("You updated a board")).toBeInTheDocument();
     expect(screen.getByText("Someone created a board")).toBeInTheDocument();
     expect(screen.getByText("Alex created old item")).toBeInTheDocument();
-    expect(screen.getAllByText("Today")).toHaveLength(1);
-    expect(screen.getByText("Yesterday")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Yesterday" })).toBeInTheDocument();
     expect(
       screen
         .getByText("You updated a board")
@@ -115,7 +115,7 @@ describe("ActivityLogPage", () => {
     expect(screen.getByText("You created a task")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Teams" }));
     expect(screen.getByText("You created a team")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Clear filter" }));
+    await user.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getByText("You created a board")).toBeInTheDocument();
     expect(screen.getByText("You created a task")).toBeInTheDocument();
   });

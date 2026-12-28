@@ -11,6 +11,11 @@ const mockTaskService = {
     getTasks: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     getTaskById: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     deleteTask: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    resolveTaskPermissions: jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue({
+        isOwner: true,
+        canEdit: true,
+        hasAccess: true,
+    }),
 };
 
 const mockLogger = {

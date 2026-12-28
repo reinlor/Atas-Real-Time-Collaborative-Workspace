@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
 import { verifyUser } from "@/features/auth/api/authApi";
 vi.mock("@/features/auth/api/authApi", () => ({
@@ -13,7 +14,7 @@ describe("VerifyEmailPage", () => {
     vi.mocked(verifyUser).mockResolvedValueOnce(undefined as never);
     render(
       <MemoryRouter initialEntries={["/verify-email?token=abc"]}>
-        <VerifyEmailPage />
+        <ThemeProvider><VerifyEmailPage /></ThemeProvider>
       </MemoryRouter>,
     );
     expect(
@@ -23,7 +24,7 @@ describe("VerifyEmailPage", () => {
   it("shows missing token error", () => {
     render(
       <MemoryRouter>
-        <VerifyEmailPage />
+        <ThemeProvider><VerifyEmailPage /></ThemeProvider>
       </MemoryRouter>,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("missing its token");
@@ -33,7 +34,7 @@ describe("VerifyEmailPage", () => {
     render(
       <React.StrictMode>
         <MemoryRouter initialEntries={["/verify-email?token=abc"]}>
-          <VerifyEmailPage />
+          <ThemeProvider><VerifyEmailPage /></ThemeProvider>
         </MemoryRouter>
       </React.StrictMode>,
     );
