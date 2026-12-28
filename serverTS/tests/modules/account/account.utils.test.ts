@@ -122,7 +122,7 @@ describe('Account Utils (account.utils.ts)', () => {
             expect(mailOpts.html).toContain('Welcome to Atas App, alice!');
         });
 
-        it('sends password reset email with forgot-pass link when isChangePass is true', async () => {
+        it('sends password reset email with reset-password link when isChangePass is true', async () => {
             await utils.generateConfirmationLink(user, true);
 
             expect(mockSendMail).toHaveBeenCalledTimes(1);
@@ -131,7 +131,7 @@ describe('Account Utils (account.utils.ts)', () => {
                 html: string;
             };
             expect(mailOpts.subject).toBe('Password Change Request');
-            expect(mailOpts.html).toContain(`${mockEnv.ORIGIN_URI}/forgot-pass?token=`);
+            expect(mailOpts.html).toContain(`${mockEnv.ORIGIN_URI}/reset-password?token=`);
             expect(mailOpts.html).toContain('Password Reset Request');
         });
     });

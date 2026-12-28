@@ -44,7 +44,7 @@ export const generateConfirmationLink = async (user: ConfirmationUser, isChangeP
         : generateConfirmationToken(_id, JWT_VERIFY)
 
     const finalUrl = isChangePass
-        ? `${env.ORIGIN_URI}/forgot-pass?token=${verificationToken}`
+        ? `${env.ORIGIN_URI}/reset-password?token=${verificationToken}`
         : `${env.ORIGIN_URI}/verify-email?token=${verificationToken}`;
 
     await transporter.sendMail({
