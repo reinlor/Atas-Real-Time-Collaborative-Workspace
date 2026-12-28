@@ -1,13 +1,5 @@
-import { apiRequest } from "@/lib/apiClient";
-export interface TaskTeam {
-  _id: string;
-  name: string;
-  owner?: string;
-  members?: unknown[];
-}
-export interface TaskTeamsResponse {
-  teams: TaskTeam[];
-}
-export const taskTeamsApi = {
-  list: () => apiRequest<TaskTeamsResponse>("/api/team/get"),
-};
+import { apiRequest } from '@/lib/apiClient';
+import type { Team, TeamList } from '@/features/teams/types/team.types';
+export type TaskTeam = Team;
+export type TaskTeamsResponse = TeamList;
+export const taskTeamsApi = { list: () => apiRequest<TaskTeamsResponse>('/api/team/get') };
