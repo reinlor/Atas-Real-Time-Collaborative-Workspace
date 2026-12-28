@@ -1,12 +1,50 @@
-import { Route, Routes } from 'react-router';
+import { lazy, Suspense } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '@/features/auth';
+import { useAuth } from '@/features/auth/context/AuthContext';
+import AppLayout from '@/app/layouts/AppLayout';
+
+const VerifyEmailPage = lazy(async () => import('@/features/auth/pages/VerifyEmailPage').then((module) => ({ default: module.VerifyEmailPage })));
+const ResetPasswordPage = lazy(async () => import('@/features/auth/pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })));
+const PlaceholderPage = lazy(() => import('@/app/PlaceholderPage'));
+
+function LoadingState() {
+  return (
+    <main className="flex min-h-svh items-center justify-center bg-main text-secondary" role="status" aria-label="Loading">
+      <LoaderCircle className="animate-spin" aria-hidden="true" />
+    </main>
+  );
+}
+
+function ProtectedRoute() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <LoadingState />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Outlet />;
+}
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LoginPage />} />
-      <Route path="/login" element={<LoginPage />} />
-    </Routes>
+    <Suspense fallback={<LoadingState />}>
+      <Routes>
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
+            <Route path="/task" element={<PlaceholderPage title="Tasks" />} />
+            <Route path="/task/:id" element={<PlaceholderPage title="Task details" />} />
+            <Route path="/log" element={<PlaceholderPage title="Log" />} />
+            <Route path="/team" element={<PlaceholderPage title="Team" />} />
+            <Route path="/kanban" element={<PlaceholderPage title="Kanban" />} />
+          </Route>
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }
 
