@@ -1,5 +1,6 @@
 import { jest, describe, expect, it, beforeEach } from '@jest/globals';
 import type { Request, Response, NextFunction } from 'express';
+import { AUTH_COOKIE_NAME } from '../../../src/shared/utils/cookie.js';
 
 const mockService = {
     createAccount: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -20,6 +21,7 @@ function createMockRes() {
         status: jest.fn(),
         json: jest.fn(),
         cookie: jest.fn(),
+        clearCookie: jest.fn(),
     } as unknown as Response;
     (res.status as jest.Mock).mockReturnValue(res);
     (res.json as jest.Mock).mockReturnValue(res);
@@ -107,7 +109,7 @@ describe('Account Controller (account.controller.ts)', () => {
                 httpOnly: true,
                 secure: false,
                 sameSite: 'lax',
-                partitioned: true,
+                path: '/',
                 maxAge: 7 * 24 * 60 * 60 * 1000,
             });
             expect(res.status).toHaveBeenCalledWith(200);
@@ -118,6 +120,8 @@ describe('Account Controller (account.controller.ts)', () => {
         });
 
         it('sets secure sameSite=none cookie in production', async () => {
+            const previousNodeEnv = process.env.NODE_ENV;
+            process.env.NODE_ENV = 'production';
             const req = { body: { email: 'alice@example.com', password: 'secret' } } as Request;
             const res = createMockRes();
             const next = jest.fn() as NextFunction;
@@ -132,13 +136,15 @@ describe('Account Controller (account.controller.ts)', () => {
             await controller.loginUser(req, res, next);
 
             expect(res.cookie).toHaveBeenCalledWith(
-                'token',
+                AUTH_COOKIE_NAME,
                 'jwt-123',
                 expect.objectContaining({
                     secure: true,
                     sameSite: 'none',
                 }),
             );
+            if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previousNodeEnv;
         });
 
         it('forwards errors to next', async () => {
@@ -162,9 +168,11 @@ describe('Account Controller (account.controller.ts)', () => {
 
             await controller.logoutUser(req, res, next);
 
-            expect(res.cookie).toHaveBeenCalledWith('token', '', {
+            expect(res.clearCookie).toHaveBeenCalledWith(AUTH_COOKIE_NAME, {
                 httpOnly: true,
-                expires: new Date(0),
+                secure: false,
+                sameSite: 'lax',
+                path: '/',
             });
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
@@ -191,11 +199,11 @@ describe('Account Controller (account.controller.ts)', () => {
             await controller.googleLogin(req, res, next);
 
             expect(mockService.googleAccount).toHaveBeenCalledWith('google-code');
-            expect(res.cookie).toHaveBeenCalledWith('token', 'google-jwt', {
+            expect(res.cookie).toHaveBeenCalledWith(AUTH_COOKIE_NAME, 'google-jwt', {
                 httpOnly: true,
                 secure: false,
                 sameSite: 'lax',
-                partitioned: true,
+                path: '/',
                 maxAge: 30 * 24 * 60 * 60 * 1000,
             });
             expect(res.status).toHaveBeenCalledWith(200);

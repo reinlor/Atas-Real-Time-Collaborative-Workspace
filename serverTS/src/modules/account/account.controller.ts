@@ -5,6 +5,7 @@ import {
     createSuccessResponse,
 } from "@/shared/utils/apiResponse.js";
 import { GenericUser } from "./account.types.js";
+import { clearAuthCookie, GOOGLE_AUTH_COOKIE_MAX_AGE, setAuthCookie } from "@/shared/utils/cookie.js";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
@@ -28,13 +29,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
             return res.status(200).json(createSuccessResponse({ emailSent: true }));
         }
 
-        res.cookie('token', token, {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: isProduction ? 'none' : 'lax',
-            partitioned: true,
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        });
+        setAuthCookie(res, token);
 
         return res.status(200).json(createSuccessResponse<GenericUser>(user));
     } catch (error) {
@@ -45,10 +40,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
 // controller for account logout
 export const logoutUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        res.cookie('token', '', {
-            httpOnly: true,
-            expires: new Date(0)
-        });
+        clearAuthCookie(res);
 
         return res.status(200).json(createSuccessResponse({ message: "Logged out successfully" }));
     } catch (error) {
@@ -62,13 +54,7 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
         const { code } = req.body;
 
         const googleUser = await service.googleAccount(code);
-        res.cookie('token', googleUser.token, {
-            httpOnly: true,
-            secure: googleUser.isProduction,
-            sameSite: googleUser.isProduction ? 'none' : 'lax',
-            partitioned: true,
-            maxAge: 30 * 24 * 60 * 60 * 1000
-        });
+        setAuthCookie(res, googleUser.token, GOOGLE_AUTH_COOKIE_MAX_AGE);
 
         return res.status(200).json(createSuccessResponse<GenericUser>(googleUser.data));
     } catch (error) {

@@ -33,7 +33,7 @@ import {
   validateRegisterForm,
 } from '@/features/auth/utils/validation';
 import { getApiErrorMessage } from '@/lib/apiClient';
-import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/AuthContext';
 
 interface ScreenCopy {
   readonly eyebrow: string;
@@ -74,9 +74,7 @@ function isAuthFieldName(name: string): name is AuthFieldName {
 
 export function LoginPage() {
   return (
-    <AuthProvider>
-      <LoginPageContent />
-    </AuthProvider>
+    <LoginPageContent />
   );
 }
 
@@ -306,9 +304,8 @@ function LoginPageContent() {
           {/* Login Form */}
           <div
             aria-hidden={activeForm !== 'login'}
-            className={`col-start-1 row-start-1 w-full transition-all duration-500 ease-in-out ${
-              activeForm === 'login' ? ACTIVE_PANEL_CLASSES : HIDDEN_PANEL_CLASSES
-            }`}
+            className={`col-start-1 row-start-1 w-full transition-all duration-500 ease-in-out ${activeForm === 'login' ? ACTIVE_PANEL_CLASSES : HIDDEN_PANEL_CLASSES
+              }`}
           >
             <LoginForm
               formData={{ email: formData.email, password: formData.password }}
@@ -327,11 +324,10 @@ function LoginPageContent() {
           {/* Register Form */}
           <div
             aria-hidden={activeForm !== 'register'}
-            className={`col-start-1 row-start-1 w-full transition-all duration-500 ease-in-out ${
-              activeForm === 'register'
+            className={`col-start-1 row-start-1 w-full transition-all duration-500 ease-in-out ${activeForm === 'register'
                 ? ACTIVE_PANEL_CLASSES
                 : HIDDEN_PANEL_CLASSES
-            }`}
+              }`}
           >
             <RegisterForm
               formData={formData}
@@ -351,11 +347,10 @@ function LoginPageContent() {
           {/* Forgot Password Form */}
           <div
             aria-hidden={activeForm !== 'forgot'}
-            className={`col-start-1 row-start-1 w-full transition-all duration-500 ease-in-out ${
-              activeForm === 'forgot'
+            className={`col-start-1 row-start-1 w-full transition-all duration-500 ease-in-out ${activeForm === 'forgot'
                 ? ACTIVE_PANEL_CLASSES
                 : HIDDEN_PANEL_CLASSES
-            }`}
+              }`}
           >
             <ForgotForm
               formData={{ email: formData.email }}
