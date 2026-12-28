@@ -5,6 +5,7 @@ import auth from "@/middleware/auth.js"
 import healthRoute from "./health.routes.js"
 import accountRoute from "../modules/account/account.routes.js";
 import taskRoute from "../modules/task/task.routes.js";
+import teamRoute from "../modules/team/team.routes.js";
 
 import { getMe, logoutUser, loginUser, createUser } from "@/modules/account/account.controller.js";
 
@@ -24,5 +25,8 @@ router.use('/account', authRateLimiter, accountRoute);
 
 // Tasks
 router.use('/task', apiRateLimiter, auth, taskRoute);
+
+// Teams
+router.use('/team', apiRateLimiter, auth, teamRoute);
 
 export default router;
