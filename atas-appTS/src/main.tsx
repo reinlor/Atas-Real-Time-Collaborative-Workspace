@@ -6,12 +6,15 @@ import '@/styles/index.css';
 import 'react-toastify/dist/ReactToastify.css';
 import App from '@/app/App.tsx';
 import { AuthProvider } from '@/features/auth/context/AuthContext';
+import { TaskEditorProvider } from '@/features/tasks/context/TaskEditorContext';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <TaskEditorProvider>
+          <App />
+        </TaskEditorProvider>
         <ToastContainer
           position="top-right"
           autoClose={3000}

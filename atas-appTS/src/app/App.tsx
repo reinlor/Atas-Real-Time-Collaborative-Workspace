@@ -10,6 +10,7 @@ const ResetPasswordPage = lazy(async () => import('@/features/auth/pages/ResetPa
 const PlaceholderPage = lazy(() => import('@/app/PlaceholderPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const TaskListPage = lazy(() => import('@/features/tasks/pages/TaskListPage'));
+const TaskEditorPage = lazy(() => import('@/features/tasks/pages/TaskEditorPage'));
 
 function LoadingState() {
   return (
@@ -39,7 +40,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/task" element={<TaskListPage />} />
-            <Route path="/task/:id" element={<PlaceholderPage title="Task details" />} />
+            <Route path="/task/:id" element={<TaskEditorPage />} />
             <Route path="/log" element={<PlaceholderPage title="Log" />} />
             <Route path="/team" element={<PlaceholderPage title="Team" />} />
             <Route path="/kanban" element={<PlaceholderPage title="Kanban" />} />

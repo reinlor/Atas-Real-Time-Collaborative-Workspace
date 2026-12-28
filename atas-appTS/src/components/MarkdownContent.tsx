@@ -5,7 +5,6 @@ import remarkMath from "remark-math";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
-import "highlight.js/styles/github-dark.css";
 import "katex/dist/katex.min.css";
 
 type MarkdownContentProps = {
