@@ -23,6 +23,7 @@ vi.mock("@/features/tasks/api/taskApi", () => ({
 vi.mock("@/lib/socket", () => ({ createSocket: vi.fn() }));
 
 const socket = {
+  connected: false,
   on: vi.fn(),
   off: vi.fn(),
   emit: vi.fn(),
@@ -139,19 +140,30 @@ describe("TaskEditorPage", () => {
     );
   });
 
-  it("removes socket listeners and disconnects on unmount", async () => {
+  it("joins and leaves the task room while preserving the shared socket", async () => {
     const view = renderEditor();
     await screen.findByRole("heading", { name: "Original" });
-    await waitFor(() => expect(socket.connect).toHaveBeenCalled());
+    await waitFor(() => expect(socket.on).toHaveBeenCalledWith("task_presence", expect.any(Function)));
     const connectListener = vi
       .mocked(socket.on)
       .mock.calls.find(([name]) => name === "connect")?.[1];
     const changeListener = vi
       .mocked(socket.on)
       .mock.calls.find(([name]) => name === "task_change")?.[1];
+    const presenceListener = vi
+      .mocked(socket.on)
+      .mock.calls.find(([name]) => name === "task_presence")?.[1];
+    (connectListener as (() => void) | undefined)?.();
+    expect(socket.emit).toHaveBeenCalledWith("join_task", "t1", expect.any(Function));
+    (presenceListener as ((payload: { users: { id: string; username: string }[] }) => void) | undefined)?.({
+      users: [{ id: "me", username: "Owner" }, { id: "other", username: "Teammate" }],
+    });
+    expect(await screen.findByText("2 in room")).toBeInTheDocument();
     view.unmount();
     expect(socket.off).toHaveBeenCalledWith("connect", connectListener);
     expect(socket.off).toHaveBeenCalledWith("task_change", changeListener);
-    expect(socket.disconnect).toHaveBeenCalledOnce();
+    expect(socket.off).toHaveBeenCalledWith("task_presence", presenceListener);
+    expect(socket.emit).toHaveBeenCalledWith("leave_task", "t1");
+    expect(socket.disconnect).not.toHaveBeenCalled();
   });
 });

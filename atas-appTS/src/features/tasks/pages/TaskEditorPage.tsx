@@ -9,7 +9,7 @@ import { TaskActionsModal } from "@/features/tasks/components/TaskActionsModal";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import MarkdownContent from "@/components/MarkdownContent";
-import { createSocket, type TaskSocket } from "@/lib/socket";
+import { createSocket, type AppSocket, type RoomParticipant } from "@/lib/socket";
 
 export default function TaskEditorPage() {
   const { id = "" } = useParams();
@@ -30,7 +30,8 @@ export default function TaskEditorPage() {
   );
   const [actions, setActions] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const socketRef = useRef<TaskSocket | null>(null);
+  const [participants, setParticipants] = useState<RoomParticipant[]>([]);
+  const socketRef = useRef<AppSocket | null>(null);
   const remoteRef = useRef(false);
   useEffect(() => {
     if (!id) return;
@@ -120,6 +121,7 @@ export default function TaskEditorPage() {
   }, []);
   useEffect(() => {
     if (loading || !id) return;
+    setParticipants([]);
     const socket = createSocket();
     socketRef.current = socket;
     const connected = () => {
@@ -144,14 +146,22 @@ export default function TaskEditorPage() {
       setDirty(false);
       remoteRef.current = false;
     };
+    const presence = (payload: { users?: RoomParticipant[] } | null | undefined) => {
+      const unique = new Map<string, RoomParticipant>();
+      for (const participant of payload?.users ?? [])
+        if (participant && typeof participant.id === "string") unique.set(String(participant.id), participant);
+      setParticipants([...unique.values()]);
+    };
     socket.on("connect", connected);
+    socket.on("task_presence", presence);
     socket.on("task_change", changed);
-    socket.connect();
+    if (socket.connected) connected();
     return () => {
       socket.off("connect", connected);
+      socket.off("task_presence", presence);
       socket.off("task_change", changed);
       socket.emit("task_editing", false);
-      socket.disconnect();
+      socket.emit("leave_task", id);
       socketRef.current = null;
     };
   }, [loading, id]);
@@ -188,12 +198,18 @@ export default function TaskEditorPage() {
         onDeleteRequest={() => setConfirm(true)}
       />
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          onClick={() => navigate("/task")}
-          className="text-sm text-secondary hover:text-primary"
-        >
-          ← Back to tasks
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => navigate("/task")}
+            className="text-sm text-secondary hover:text-primary"
+          >
+            ← Back to tasks
+          </button>
+          <span className="flex items-center gap-1.5 text-xs text-secondary" aria-live="polite">
+            <span className="size-1.5 rounded-full bg-brand" />
+            {participants.length} in room
+          </span>
+        </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => setMode("view")}>
             View

@@ -21,6 +21,7 @@ const first = {
   createdAt: "2026-12-01T10:00:00.000Z",
 };
 const socket = {
+  connected: false,
   on: vi.fn(),
   off: vi.fn(),
   emit: vi.fn(),

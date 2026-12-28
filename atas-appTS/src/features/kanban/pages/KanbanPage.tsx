@@ -14,7 +14,7 @@ import { TextInput } from "@/components/ui/TextInput";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { teamApi } from "@/features/teams/api/teamApi";
 import type { Team } from "@/features/teams/types/team.types";
-import { createSocket, type TaskSocket } from "@/lib/socket";
+import { createSocket, type AppSocket } from "@/lib/socket";
 import type { Board, Card } from "../types/kanban.types";
 import { kanbanApi } from "../api/kanbanApi";
 import KanbanBoardView from "../components/KanbanBoardView";
@@ -56,7 +56,7 @@ export default function KanbanPage() {
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [isRenamingBoard, setIsRenamingBoard] = useState(false);
   const [boardTitleDraft, setBoardTitleDraft] = useState("");
-  const socketRef = useRef<TaskSocket | null>(null);
+  const socketRef = useRef<AppSocket | null>(null);
 
   const board = useMemo(
     () => boards.find((item) => item._id === selectedBoardId) ?? null,
@@ -144,10 +144,12 @@ export default function KanbanPage() {
     const socket = createSocket();
     socketRef.current = socket;
     const boardId = board._id;
-    const onPresence = (payload: { users?: Participant[] } | null | undefined) =>
-      setParticipants(Array.isArray(payload?.users)
-        ? payload.users.filter((participant) => participant && typeof participant.id === "string")
-        : []);
+    const onPresence = (payload: { users?: Participant[] } | null | undefined) => {
+      const unique = new Map<string, Participant>();
+      for (const participant of payload?.users ?? [])
+        if (participant && typeof participant.id === "string") unique.set(String(participant.id), participant);
+      setParticipants([...unique.values()]);
+    };
     const onCardMoved = (payload: {
       cardId: string;
       sourceColumnId: string;
@@ -196,13 +198,12 @@ export default function KanbanPage() {
     socket.on("connect", joinBoard);
     socket.on("board_presence", onPresence);
     socket.on("card_moved_sync", onCardMoved);
-    socket.connect();
+    if (socket.connected) joinBoard();
     return () => {
       socket.emit("leave_board", boardId);
       socket.off("connect", joinBoard);
       socket.off("board_presence", onPresence);
       socket.off("card_moved_sync", onCardMoved);
-      socket.disconnect();
       if (socketRef.current === socket) socketRef.current = null;
     };
   }, [board?._id]);

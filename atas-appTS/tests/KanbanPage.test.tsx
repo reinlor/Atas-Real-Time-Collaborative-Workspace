@@ -40,6 +40,7 @@ const board = {
   columns: [{ _id: "col1", title: "Todo", position: 0, cards: [card] }],
 };
 const socket = {
+  connected: false,
   on: vi.fn(),
   off: vi.fn(),
   emit: vi.fn(),
@@ -177,20 +178,25 @@ describe("KanbanPage", () => {
     );
   });
 
-  it("removes board socket listeners and leaves on unmount", async () => {
+  it("removes board socket listeners and leaves without disconnecting the shared socket", async () => {
     const view = render(<KanbanPage />);
     await screen.findByRole("heading", { name: "Launch" });
-    await waitFor(() => expect(socket.connect).toHaveBeenCalled());
     const connectListener = vi
       .mocked(socket.on)
       .mock.calls.find(([name]) => name === "connect")?.[1];
     const presenceListener = vi
       .mocked(socket.on)
       .mock.calls.find(([name]) => name === "board_presence")?.[1];
+    (connectListener as (() => void) | undefined)?.();
+    expect(socket.emit).toHaveBeenCalledWith("join_board", "b1", expect.any(Function));
+    (presenceListener as ((payload: { users: { id: string; username: string }[] }) => void) | undefined)?.({
+      users: [{ id: "me", username: "Owner" }, { id: "other", username: "Teammate" }],
+    });
+    expect(await screen.findByText("2 in board room")).toBeInTheDocument();
     view.unmount();
     expect(socket.off).toHaveBeenCalledWith("connect", connectListener);
     expect(socket.off).toHaveBeenCalledWith("board_presence", presenceListener);
     expect(socket.emit).toHaveBeenCalledWith("leave_board", "b1");
-    expect(socket.disconnect).toHaveBeenCalledOnce();
+    expect(socket.disconnect).not.toHaveBeenCalled();
   });
 });

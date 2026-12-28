@@ -26,10 +26,18 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!user?._id) return;
     let active = true;
+    const socket = createSocket();
     void notificationApi
       .list()
       .then((response) => {
-        if (active) setNotifications(response.notifications ?? []);
+        if (active) {
+          const incoming = response.notifications ?? [];
+          setNotifications((current) => {
+            const byId = new Map(incoming.map((item) => [item._id, item]));
+            current.forEach((item) => byId.set(item._id, item));
+            return [...byId.values()];
+          });
+        }
       })
       .catch((error: unknown) => {
         if (
@@ -42,19 +50,15 @@ export default function NotificationBell() {
               : "Failed to load notifications.",
           );
       });
-    const socket = createSocket();
-    const join = () => socket.emit("notif_bell", user._id);
     const onNotification = (item: Notification) =>
       setNotifications((current) => [
         item,
         ...current.filter((existing) => existing._id !== item._id),
       ]);
-    socket.on("connect", join);
     socket.on("new_notification", onNotification);
-    socket.connect();
+    if (!socket.connected) socket.connect();
     return () => {
       active = false;
-      socket.off("connect", join);
       socket.off("new_notification", onNotification);
       socket.disconnect();
     };
