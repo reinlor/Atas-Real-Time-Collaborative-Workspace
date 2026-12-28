@@ -17,9 +17,10 @@ const queryString = (query: TaskListQuery = {}) => {
   return value ? `?${value}` : "";
 };
 export const taskApi = {
-  list: (query?: TaskListQuery) =>
+  list: (query?: TaskListQuery, signal?: AbortSignal) =>
     apiRequest<Task[] | { tasks: Task[] }>(
       `/api/task/get${queryString(query)}`,
+      { signal },
     ),
   get: (id: string) =>
     apiRequest<TaskDetail>(`/api/task/get/${encodeURIComponent(id)}`),

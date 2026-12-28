@@ -9,6 +9,7 @@ const VerifyEmailPage = lazy(async () => import('@/features/auth/pages/VerifyEma
 const ResetPasswordPage = lazy(async () => import('@/features/auth/pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })));
 const PlaceholderPage = lazy(() => import('@/app/PlaceholderPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
+const TaskListPage = lazy(() => import('@/features/tasks/pages/TaskListPage'));
 
 function LoadingState() {
   return (
@@ -37,7 +38,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/task" element={<PlaceholderPage title="Tasks" />} />
+            <Route path="/task" element={<TaskListPage />} />
             <Route path="/task/:id" element={<PlaceholderPage title="Task details" />} />
             <Route path="/log" element={<PlaceholderPage title="Log" />} />
             <Route path="/team" element={<PlaceholderPage title="Team" />} />
