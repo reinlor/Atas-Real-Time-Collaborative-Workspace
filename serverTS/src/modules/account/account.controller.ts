@@ -114,3 +114,19 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
         next(error)
     }
 } 
+
+export const searchUsers = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+        if (query.length < 2 || query.length > 100) {
+            return res.status(400).json(createErrorResponse(400, "Search query must be between 2 and 100 characters"));
+        }
+        if (!req.user?.id) {
+            return res.status(401).json(createErrorResponse(401, "Authentication required"));
+        }
+        const users = await service.searchUsers(query, req.user.id);
+        return res.status(200).json(createSuccessResponse({ users }));
+    } catch (error) {
+        next(error);
+    }
+};

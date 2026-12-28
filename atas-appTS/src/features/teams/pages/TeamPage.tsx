@@ -33,22 +33,26 @@ function MemberSearch({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TeamUser[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const debounced = useDebouncedValue(query, 350);
   useEffect(() => {
     const trimmed = debounced.trim();
     if (!trimmed) {
       setResults([]);
       setSearching(false);
+      setSearchError(false);
       return;
     }
     const controller = new AbortController();
     setSearching(true);
+    setSearchError(false);
     void teamApi
       .searchMembers(trimmed, controller.signal)
       .then((result) => setResults(result.users ?? []))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          toast.error(getApiErrorMessage(error, "Search failed."));
+        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
+        setResults([]);
+        setSearchError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setSearching(false);
@@ -72,6 +76,8 @@ function MemberSearch({
         <div className="absolute z-10 mt-1.5 w-full bg-input border border-divider rounded-lg shadow-xl max-h-60 overflow-y-auto">
           {searching ? (
             <p className="p-3 text-secondary text-sm">Searching…</p>
+          ) : searchError ? (
+            <p className="p-3 text-secondary text-sm">Unable to search users right now.</p>
           ) : visible.length ? (
             visible.map((person) => (
               <button

@@ -12,7 +12,7 @@ import notificationRoute from "../modules/notification/notification.routes.js";
 import dashboardRoute from "../modules/dashboard/dashboard.routes.js";
 import { boardRouter, cardRouter } from "../modules/kanban/kanban.routes.js";
 
-import { getMe, logoutUser, loginUser, createUser } from "@/modules/account/account.controller.js";
+import { getMe, logoutUser, loginUser, createUser, searchUsers } from "@/modules/account/account.controller.js";
 
 // Middlewares
 import { authRateLimiter, apiRateLimiter, loginRateLimiter, registerRateLimiter } from "@/middleware/rateLimit.js";
@@ -26,6 +26,7 @@ router.get('/account/me', apiRateLimiter, auth, getMe);
 router.post('/account/logout', apiRateLimiter, logoutUser);
 router.post('/account/login', loginRateLimiter, loginUser);
 router.post('/account/register', registerRateLimiter, createUser);
+router.get('/account/search', apiRateLimiter, auth, searchUsers);
 router.use('/account', authRateLimiter, accountRoute);
 
 // Tasks

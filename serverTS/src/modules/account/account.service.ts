@@ -191,8 +191,20 @@ export const resetPassword = async (input: {
     await user.save()
 }
 
-// user search service
-export const getUsers = async () => { }
+// Search accounts by a literal username or email substring.
+export const searchUsers = async (query: string, currentUserId: string) => {
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return Account.find({
+        _id: { $ne: currentUserId },
+        $or: [
+            { username: { $regex: escapedQuery, $options: "i" } },
+            { email: { $regex: escapedQuery, $options: "i" } },
+        ],
+    })
+        .select("_id username email")
+        .limit(10)
+        .lean();
+}
 
 // getch user service
 export const findMe = async (id: string) => {

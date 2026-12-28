@@ -37,7 +37,7 @@ describe("Phase 3 API helpers", () => {
         { method: "PATCH", body: { members } },
       ]),
       ["/api/team/t1", { method: "DELETE" }],
-      ["/api/account/get/a%20b", { signal: undefined }],
+      ["/api/account/search?q=a%20b", { signal: undefined }],
     ]);
   });
 

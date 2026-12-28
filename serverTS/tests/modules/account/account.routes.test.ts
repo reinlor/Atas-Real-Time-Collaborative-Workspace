@@ -10,6 +10,7 @@ const mockService = {
     resetPasswordLink: jest.fn<(...args: unknown[]) => Promise<void>>(),
     resetPassword: jest.fn<(...args: unknown[]) => Promise<void>>(),
     findMe: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    searchUsers: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
 };
 
 const mockLogger = {
@@ -19,7 +20,10 @@ const mockLogger = {
     error: jest.fn(),
 };
 
-const passthrough = (_req: express.Request, _res: express.Response, next: express.NextFunction) => next();
+const passthrough = (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+    req.user = { id: 'current-user' };
+    next();
+};
 
 jest.unstable_mockModule('../../../src/modules/account/account.service.js', () => mockService);
 jest.unstable_mockModule('../../../src/shared/utils/index.js', () => ({
@@ -52,6 +56,23 @@ beforeEach(() => {
 });
 
 describe('Account Routes (account.routes.ts)', () => {
+    it('GET /api/account/search returns public matching users', async () => {
+        const users = [{ _id: 'acc-2', username: 'alice2', email: 'alice2@example.com' }];
+        mockService.searchUsers.mockResolvedValueOnce(users);
+
+        const res = await request(app).get('/api/account/search?q=alice');
+
+        expect(res.status).toBe(200);
+        expect(mockService.searchUsers).toHaveBeenCalledWith('alice', expect.any(String));
+        expect(res.body).toEqual({ success: true, data: { users } });
+    });
+
+    it('GET /api/account/search rejects short queries', async () => {
+        const res = await request(app).get('/api/account/search?q=a');
+        expect(res.status).toBe(400);
+        expect(mockService.searchUsers).not.toHaveBeenCalled();
+    });
+
     it('POST /api/account/register creates an account and returns 201', async () => {
         const created = { _id: 'acc-1', username: 'alice', email: 'alice@example.com' };
         mockService.createAccount.mockResolvedValueOnce(created);

@@ -16,6 +16,7 @@ vi.mock("@/features/teams/api/teamApi", () => ({
 }));
 vi.mock("@/lib/apiClient", () => ({ apiRequest: vi.fn() }));
 vi.mock("@/features/auth/context/AuthContext", () => ({ useAuth: vi.fn() }));
+vi.mock("react-toastify", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const owner = { _id: "me", username: "Morgan", email: "m@example.test" };
 const teammate = { _id: "u2", username: "Sam", email: "s@example.test" };
@@ -101,6 +102,17 @@ describe("TeamPage", () => {
         ],
       }),
     );
+  });
+
+  it("shows an inline search error without toasting the raw failure", async () => {
+    const user = userEvent.setup();
+    const { toast } = await import("react-toastify");
+    vi.mocked(teamApi.searchMembers).mockRejectedValueOnce(new Error("404 Cannot find /api/account/search?q=secret@example.test"));
+    render(<TeamPage />);
+    await user.type(await screen.findByPlaceholderText("Search by username or email"), "secret@example.test");
+    expect(await screen.findByText("Unable to search users right now.", {}, { timeout: 1500 })).toBeInTheDocument();
+    expect(screen.queryByText("No matching users.")).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("updates a member role and confirms team deletion", async () => {

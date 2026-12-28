@@ -34,7 +34,7 @@ export const teamApi = {
 
   searchMembers: (query: string, signal?: AbortSignal) =>
     apiRequest<AccountSearchResult>(
-      `/api/account/get/${encodeURIComponent(query)}`,
+      `/api/account/search?q=${encodeURIComponent(query)}`,
       { signal },
     ),
 };
