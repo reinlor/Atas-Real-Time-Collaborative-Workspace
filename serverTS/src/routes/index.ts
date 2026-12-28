@@ -9,6 +9,7 @@ import teamRoute from "../modules/team/team.routes.js";
 import activityRoute from "../modules/activity/activity.routes.js";
 import notificationRoute from "../modules/notification/notification.routes.js";
 import dashboardRoute from "../modules/dashboard/dashboard.routes.js";
+import { boardRouter, cardRouter } from "../modules/kanban/kanban.routes.js";
 
 import { getMe, logoutUser, loginUser, createUser } from "@/modules/account/account.controller.js";
 
@@ -40,5 +41,9 @@ router.use('/activity', apiRateLimiter, auth, activityRoute);
 
 // Dashboard
 router.use('/dashboard', apiRateLimiter, auth, dashboardRoute);
+
+// Kanban boards and cards
+router.use('/board', apiRateLimiter, auth, boardRouter);
+router.use('/card', apiRateLimiter, auth, cardRouter);
 
 export default router;
