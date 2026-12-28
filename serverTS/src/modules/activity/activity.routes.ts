@@ -1,8 +1,8 @@
-import * as activity from "./activity.controller.js"
-import { Router } from "express"
+import { Router } from "express";
+import * as activity from "./activity.controller.js";
 
 const router: Router = Router();
 
-router.get('/', activity.getActivities);
+router.get("/", activity.getActivities);
 
 export default router;
