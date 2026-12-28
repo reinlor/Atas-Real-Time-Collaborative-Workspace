@@ -4,6 +4,7 @@ export interface ApiErrorPayload {
   statusCode?: number;
   message?: string;
   error?: string;
+  code?: string;
 }
 
 export class ApiError extends Error {

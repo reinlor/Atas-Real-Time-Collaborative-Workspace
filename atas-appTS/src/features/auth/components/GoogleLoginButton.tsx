@@ -6,6 +6,7 @@ import { loginWithGoogle } from '@/features/auth/api/authApi';
 import type { GoogleLoginResponse } from '@/features/auth/types/auth.types';
 import { requestGoogleAuthCode } from '@/features/auth/utils/googleOAuth';
 import { getApiErrorMessage } from '@/lib/apiClient';
+import { useAuth } from '@/features/auth/context/AuthContext';
 
 export interface GoogleLoginButtonProps {
   disabled?: boolean;
@@ -21,6 +22,7 @@ export function GoogleLoginButton({
   onError,
 }: GoogleLoginButtonProps) {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [standaloneError, setStandaloneError] = useState<string | null>(null);
 
@@ -40,13 +42,9 @@ export function GoogleLoginButton({
 
       const response = await loginWithGoogle({ code });
 
-      if (response.success) {
-        // TODO: connect to AuthContext (store/refresh authenticated user once AuthContext is migrated)
-        onSuccess?.(response);
-        navigate('/dashboard');
-      } else {
-        reportError(response.message || 'Google login failed. Please try again.');
-      }
+      login(response);
+      onSuccess?.(response);
+      navigate('/dashboard');
     } catch (error: unknown) {
       reportError(getApiErrorMessage(error, 'Server error. Please try again.'));
     } finally {

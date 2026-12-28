@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useState,
   type ChangeEventHandler,
   type SubmitEventHandler,
@@ -32,6 +33,7 @@ import {
   validateRegisterForm,
 } from '@/features/auth/utils/validation';
 import { getApiErrorMessage } from '@/lib/apiClient';
+import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
 
 interface ScreenCopy {
   readonly eyebrow: string;
@@ -71,9 +73,20 @@ function isAuthFieldName(name: string): name is AuthFieldName {
 }
 
 export function LoginPage() {
-  const navigate = useNavigate();
+  return (
+    <AuthProvider>
+      <LoginPageContent />
+    </AuthProvider>
+  );
+}
 
-  // TODO: connect to AuthContext to redirect already-authenticated users away from login
+function LoginPageContent() {
+  const navigate = useNavigate();
+  const { user, isLoading, login } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading && user) navigate('/dashboard', { replace: true });
+  }, [isLoading, navigate, user]);
   const [activeForm, setActiveForm] = useState<AuthFormMode>('login');
   const [formData, setFormData] = useState<AuthFormValues>({
     email: '',
@@ -137,18 +150,14 @@ export function LoginPage() {
         password: formData.password,
       });
 
-      if (response.success) {
-        // TODO: connect to AuthContext (store/refresh authenticated user state before navigating)
+      if ('emailSent' in response) {
         setFeedback({
-          type: 'success',
-          message: response.message || 'Signed in successfully.',
+          type: 'info',
+          message: 'Please verify your email using the link we sent you.',
         });
-        navigate('/dashboard');
       } else {
-        setFeedback({
-          type: 'error',
-          message: response.message || 'An error occurred during login.',
-        });
+        login(response);
+        setFeedback({ type: 'success', message: 'Signed in successfully.' });
       }
     } catch (error: unknown) {
       setFeedback({
@@ -181,19 +190,12 @@ export function LoginPage() {
         password: formData.password,
       });
 
-      if (response.success) {
-        setFormData((prev) => ({ ...prev, password: '', username: '' }));
-        setFeedback({
-          type: 'success',
-          message: `Account created for ${response.data.user.username}. Please check your email to verify your account.`,
-        });
-        setActiveForm('login');
-      } else {
-        setFeedback({
-          type: 'error',
-          message: 'Registration failed. Please try again.',
-        });
-      }
+      setFormData((prev) => ({ ...prev, password: '', username: '' }));
+      setFeedback({
+        type: 'success',
+        message: `Account created for ${response.username}. Please check your email to verify your account.`,
+      });
+      setActiveForm('login');
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
@@ -228,18 +230,11 @@ export function LoginPage() {
         email: normalizeEmail(formData.email),
       });
 
-      if (response.success) {
-        setFeedback(null);
-        displayModal(
-          'Reset Password',
-          response.message || 'Confirmation link will be sent to your email.',
-        );
-      } else {
-        setFeedback({
-          type: 'error',
-          message: response.message || 'Unable to send reset link.',
-        });
-      }
+      setFeedback(null);
+      displayModal(
+        'Reset Password',
+        response.message || 'Confirmation link will be sent to your email.',
+      );
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
@@ -255,9 +250,10 @@ export function LoginPage() {
   };
 
   const handleGoogleSuccess = (response: GoogleLoginResponse) => {
+    login(response);
     setFeedback({
       type: 'success',
-      message: response.message || 'Signed in with Google.',
+      message: 'Signed in with Google.',
     });
   };
 

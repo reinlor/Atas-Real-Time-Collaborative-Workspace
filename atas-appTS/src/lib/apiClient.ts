@@ -18,12 +18,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function extractErrorPayload(data: unknown): ApiErrorPayload | undefined {
   if (!isRecord(data)) return undefined;
 
+  const nestedError = isRecord(data.error) ? data.error : undefined;
+
   return {
     success: typeof data.success === 'boolean' ? data.success : undefined,
     status: typeof data.status === 'string' ? data.status : undefined,
     statusCode: typeof data.statusCode === 'number' ? data.statusCode : undefined,
-    message: typeof data.message === 'string' ? data.message : undefined,
+    message:
+      typeof nestedError?.message === 'string'
+        ? nestedError.message
+        : typeof data.message === 'string'
+          ? data.message
+          : undefined,
     error: typeof data.error === 'string' ? data.error : undefined,
+    code: typeof nestedError?.code === 'string' ? nestedError.code : undefined,
   };
 }
 
@@ -87,6 +95,19 @@ export async function apiRequest<TResponse, TBody = undefined>(
       errorPayload?.error ||
       `Request failed with status ${response.status}`;
     throw new ApiError(errorMessage, response.status, errorPayload);
+  }
+
+  if (isRecord(parsedBody) && parsedBody.success === false) {
+    const errorPayload = extractErrorPayload(parsedBody);
+    throw new ApiError(
+      errorPayload?.message || 'The server reported that the request failed.',
+      response.status,
+      errorPayload,
+    );
+  }
+
+  if (isRecord(parsedBody) && parsedBody.success === true && 'data' in parsedBody) {
+    return parsedBody.data as TResponse;
   }
 
   return parsedBody as TResponse;

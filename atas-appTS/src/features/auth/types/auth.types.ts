@@ -11,10 +11,7 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
-  success: boolean;
-  message: string;
-}
+export type LoginResponse = AuthUser | { emailSent: true };
 
 export interface RegisterRequest {
   username: string;
@@ -22,30 +19,31 @@ export interface RegisterRequest {
   password: string;
 }
 
-export interface RegisterResponse {
-  success: boolean;
-  data: {
-    message: string;
-    user: AuthUser;
-  };
-}
+export type RegisterResponse = AuthUser;
 
 export interface ForgotPasswordRequest {
   email: string;
 }
 
-export interface ForgotPasswordResponse {
-  success: boolean;
+export interface MessageResponse {
   message: string;
 }
+export type ForgotPasswordResponse = MessageResponse;
 
 export interface GoogleLoginRequest {
   code: string;
 }
 
-export interface GoogleLoginResponse {
-  success: boolean;
-  message: string;
+export type GoogleLoginResponse = AuthUser;
+
+export interface VerifyRequest {
+  token: string;
+}
+
+export interface NewPasswordRequest {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
 }
 
 export interface AuthFormValues {

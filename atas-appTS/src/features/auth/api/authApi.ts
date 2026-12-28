@@ -1,13 +1,17 @@
 import { apiRequest } from '@/lib/apiClient';
 import type {
+  AuthUser,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
   GoogleLoginRequest,
   GoogleLoginResponse,
   LoginRequest,
   LoginResponse,
+  MessageResponse,
+  NewPasswordRequest,
   RegisterRequest,
   RegisterResponse,
+  VerifyRequest,
 } from '@/features/auth/types/auth.types';
 
 const ACCOUNT_API_PREFIX = '/api/account';
@@ -26,16 +30,35 @@ export function registerUser(payload: RegisterRequest): Promise<RegisterResponse
   });
 }
 
+export function logoutUser(): Promise<MessageResponse> {
+  return apiRequest<MessageResponse>(`${ACCOUNT_API_PREFIX}/logout`, { method: 'POST' });
+}
+
+export function getCurrentUser(signal?: AbortSignal): Promise<AuthUser> {
+  return apiRequest<AuthUser>(`${ACCOUNT_API_PREFIX}/me`, { signal });
+}
+
+export function verifyUser(payload: VerifyRequest): Promise<AuthUser> {
+  return apiRequest<AuthUser, VerifyRequest>(`${ACCOUNT_API_PREFIX}/verify`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
 export function requestPasswordReset(
   payload: ForgotPasswordRequest,
 ): Promise<ForgotPasswordResponse> {
   return apiRequest<ForgotPasswordResponse, ForgotPasswordRequest>(
     `${ACCOUNT_API_PREFIX}/forgotPass`,
-    {
-      method: 'POST',
-      body: payload,
-    },
+    { method: 'POST', body: payload },
   );
+}
+
+export function setNewPassword(payload: NewPasswordRequest): Promise<MessageResponse> {
+  return apiRequest<MessageResponse, NewPasswordRequest>(`${ACCOUNT_API_PREFIX}/newPass`, {
+    method: 'POST',
+    body: payload,
+  });
 }
 
 export function loginWithGoogle(
@@ -43,9 +66,6 @@ export function loginWithGoogle(
 ): Promise<GoogleLoginResponse> {
   return apiRequest<GoogleLoginResponse, GoogleLoginRequest>(
     `${ACCOUNT_API_PREFIX}/auth/google`,
-    {
-      method: 'POST',
-      body: payload,
-    },
+    { method: 'POST', body: payload },
   );
 }
