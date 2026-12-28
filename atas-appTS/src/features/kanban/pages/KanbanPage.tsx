@@ -291,7 +291,7 @@ export default function KanbanPage() {
           title,
           teamId: newBoardTeamId || undefined,
         } as Partial<Board>);
-        const createdBoard = response.board as unknown as LoadedBoard;
+        const createdBoard: LoadedBoard = { ...response, columns: [] };
         setBoards((current) => [createdBoard, ...current]);
         setSelectedBoardId(createdBoard._id);
         setNewBoardTitle("");

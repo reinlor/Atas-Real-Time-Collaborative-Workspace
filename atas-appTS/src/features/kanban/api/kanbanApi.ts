@@ -7,12 +7,12 @@ export const kanbanApi = {
     ),
   getBoard: (id: string) => apiRequest<Board>(`/api/board/get/${id}`),
   createBoard: (body: Partial<Board>) =>
-    apiRequest<{ board: Board }, Partial<Board>>("/api/board/create", {
+    apiRequest<Board, Partial<Board>>("/api/board/create", {
       method: "POST",
       body,
     }),
   updateBoard: (id: string, body: Partial<Board>) =>
-    apiRequest<{ board: Board }, Partial<Board>>(`/api/board/update/${id}`, {
+    apiRequest<{ message: string; board: Board }, Partial<Board>>(`/api/board/update/${id}`, {
       method: "PATCH",
       body,
     }),
