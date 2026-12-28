@@ -1,5 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { apiRequest } from "@/lib/apiClient";
+import type {
+  ApiRequestOptions,
+} from "@/lib/apiClient";
+import type {
+  ForgotPasswordRequest,
+  GoogleLoginRequest,
+  LoginRequest,
+  NewPasswordRequest,
+  RegisterRequest,
+  VerifyRequest,
+} from "@/features/auth/types/auth.types";
 import {
   getCurrentUser,
   loginUser,
@@ -17,33 +28,35 @@ vi.mock("@/lib/apiClient", () => ({
 
 describe("auth API helpers", () => {
   it("uses expected paths, methods, and payloads", async () => {
-    const calls: [string, object?][] = [
-      [
-        "/api/account/login",
-        { method: "POST", body: { email: "a", password: "p" } },
-      ],
-      ["/api/account/register", { method: "POST", body: { email: "a" } }],
+    const loginPayload: LoginRequest = { email: "a", password: "p" };
+    const registerPayload: RegisterRequest = { username: "a", email: "a", password: "p" };
+    const verifyPayload: VerifyRequest = { token: "t" };
+    const resetPayload: ForgotPasswordRequest = { email: "a" };
+    const newPasswordPayload: NewPasswordRequest = {
+      token: "t",
+      newPassword: "p",
+      confirmPassword: "p",
+    };
+    const googlePayload: GoogleLoginRequest = { code: "g" };
+    type ExpectedCall = [string, ApiRequestOptions<unknown>?];
+    const calls: ExpectedCall[] = [
+      ["/api/account/login", { method: "POST", body: loginPayload }],
+      ["/api/account/register", { method: "POST", body: registerPayload }],
       ["/api/account/logout", { method: "POST" }],
       ["/api/account/me", {}],
-      ["/api/account/verify", { method: "POST", body: { token: "t" } }],
-      ["/api/account/forgotPass", { method: "POST", body: { email: "a" } }],
-      [
-        "/api/account/newPass",
-        { method: "POST", body: { token: "t", password: "p" } },
-      ],
-      [
-        "/api/account/auth/google",
-        { method: "POST", body: { credential: "g" } },
-      ],
+      ["/api/account/verify", { method: "POST", body: verifyPayload }],
+      ["/api/account/forgotPass", { method: "POST", body: resetPayload }],
+      ["/api/account/newPass", { method: "POST", body: newPasswordPayload }],
+      ["/api/account/auth/google", { method: "POST", body: googlePayload }],
     ];
-    await loginUser(calls[0][1]!.body as never);
-    await registerUser(calls[1][1]!.body as never);
+    await loginUser(loginPayload);
+    await registerUser(registerPayload);
     await logoutUser();
     await getCurrentUser();
-    await verifyUser(calls[4][1]!.body as never);
-    await requestPasswordReset(calls[5][1]!.body as never);
-    await setNewPassword(calls[6][1]!.body as never);
-    await loginWithGoogle(calls[7][1]!.body as never);
+    await verifyUser(verifyPayload);
+    await requestPasswordReset(resetPayload);
+    await setNewPassword(newPasswordPayload);
+    await loginWithGoogle(googlePayload);
     expect(
       vi
         .mocked(apiRequest)

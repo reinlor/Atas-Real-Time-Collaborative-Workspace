@@ -4,7 +4,7 @@ import {
   type ChangeEventHandler,
   type SubmitEventHandler,
 } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate } from 'react-router-dom';
 import { Modal } from '@/components/ui/Modal';
 import {
   loginUser,

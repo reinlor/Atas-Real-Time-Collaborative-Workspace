@@ -9,7 +9,7 @@ vi.mock("@/features/auth/api/authApi", () => ({
 }));
 import { getCurrentUser, logoutUser } from "@/features/auth/api/authApi";
 
-const user = { id: "1", email: "a@b.com" } as AuthUser;
+const user: AuthUser = { _id: "1", username: "a", email: "a@b.com" };
 function Probe({
   onValue,
 }: {

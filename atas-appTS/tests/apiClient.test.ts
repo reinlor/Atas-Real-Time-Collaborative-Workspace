@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "@/lib/apiClient";
-import { ApiError } from "@/types/api";
 
 afterEach(() => vi.unstubAllGlobals());
 const jsonResponse = (body: unknown, status = 200) =>

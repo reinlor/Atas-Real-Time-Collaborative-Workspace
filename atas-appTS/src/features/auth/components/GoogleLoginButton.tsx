@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { env } from '@/config/env';
 import { loginWithGoogle } from '@/features/auth/api/authApi';
