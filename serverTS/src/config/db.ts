@@ -69,6 +69,7 @@ export const mongoConnect = async (): Promise<typeof mongoose> => {
         serverSelectionTimeoutMS: 30_000,
         socketTimeoutMS: 0,
         autoIndex: env.NODE_ENV !== 'production',
+        retryWrites: false,
     };
 
     let connectionPromise: Promise<typeof mongoose>;

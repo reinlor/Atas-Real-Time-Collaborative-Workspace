@@ -10,4 +10,4 @@ const teamSchema = new Schema<ITeam>({
     }]
 })
 
-export const Task = model<ITeam>('Team', teamSchema);
+export const Team = model<ITeam>('Team', teamSchema);

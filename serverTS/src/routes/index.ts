@@ -4,6 +4,7 @@ import auth from "@/middleware/auth.js"
 // routes
 import healthRoute from "./health.routes.js"
 import accountRoute from "../modules/account/account.routes.js";
+import taskRoute from "../modules/task/task.routes.js";
 
 import { getMe, logoutUser, loginUser, createUser } from "@/modules/account/account.controller.js";
 
@@ -20,5 +21,8 @@ router.post('/account/logout', apiRateLimiter, logoutUser);
 router.post('/account/login', loginRateLimiter, loginUser);
 router.post('/account/register', registerRateLimiter, createUser);
 router.use('/account', authRateLimiter, accountRoute);
+
+// Tasks
+router.use('/task', apiRateLimiter, auth, taskRoute);
 
 export default router;
