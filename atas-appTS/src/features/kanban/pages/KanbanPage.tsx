@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import type { DropResult } from "@hello-pangea/dnd";
+import { ChevronDown, Pencil, Plus } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/Button";
 import { TextInput } from "@/components/ui/TextInput";
@@ -489,12 +490,12 @@ export default function KanbanPage() {
 
   if (isLoading)
     return (
-      <div className="p-4 text-sm text-secondary sm:p-6">Loading boards...</div>
+      <div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-5 p-4 sm:p-6" aria-label="Loading boards"><div className="flex flex-wrap items-center gap-3"><span className="h-10 w-24 animate-pulse rounded-lg bg-input" /><span className="h-10 w-64 animate-pulse rounded-lg bg-input" /><span className="h-10 w-28 animate-pulse rounded-lg bg-input" /></div><div className="h-9 w-56 animate-pulse rounded-lg bg-input" /><div className="flex min-h-0 gap-4 overflow-hidden">{[0, 1, 2].map((item) => <div key={item} className="h-96 w-80 shrink-0 animate-pulse rounded-xl border border-divider bg-input" />)}</div></div>
     );
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <label
             className="text-xs font-medium text-secondary"
             htmlFor="board-picker"
@@ -506,7 +507,7 @@ export default function KanbanPage() {
             value={selectedBoardId}
             onChange={handleSelectBoard}
             disabled={boards.length === 0}
-            className="w-full min-w-0 rounded-lg border border-divider bg-input px-3 py-2 text-sm text-primary outline-none focus:border-brand sm:w-64"
+            className="h-10 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-divider bg-input px-3 pr-9 text-sm text-primary outline-none transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 sm:w-64"
           >
             {boards.length === 0 && <option value="">No boards yet</option>}
             {boards.map((item) => (
@@ -516,16 +517,18 @@ export default function KanbanPage() {
               </option>
             ))}
           </select>
-          <Button onClick={() => setShowCreateForm((visible) => !visible)}>
+          <ChevronDown aria-hidden="true" className="pointer-events-none -ml-9 size-4 text-secondary" />
+          <Button onClick={() => setShowCreateForm((visible) => !visible)} className="h-10">
+            {!showCreateForm && <Plus aria-hidden="true" />}
             {showCreateForm ? "Cancel" : "New board"}
           </Button>
         </div>
         {board && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-secondary">
+          <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-divider bg-input px-3 py-2 text-xs text-secondary">
             <span className="size-1.5 rounded-full bg-brand" />
             <span>{participants.length} in board room</span>
             {participants.length > 0 && (
-              <span className="text-accent-color">
+              <span className="text-[color:var(--accent-text)]">
                 ·{" "}
                 {participants
                   .map((participant) => participant.username)
@@ -571,7 +574,8 @@ export default function KanbanPage() {
         </form>
       )}
       {!board ? (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-divider px-4 py-12 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-divider bg-input/40 px-4 py-12 text-center">
+          <span className="mb-4 grid size-12 place-items-center rounded-xl bg-[var(--accent-soft)] text-[color:var(--accent-text)]"><Plus aria-hidden="true" className="size-6" /></span>
           <h2 className="text-lg font-semibold text-primary">
             Create your first board
           </h2>
@@ -587,7 +591,7 @@ export default function KanbanPage() {
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-divider pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               {isRenamingBoard && isBoardOwner ? (
                 <form
@@ -612,7 +616,7 @@ export default function KanbanPage() {
                   </button>
                 </form>
               ) : (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <h1 className="min-w-0 break-words text-xl font-bold text-primary">
                     {board.title}
                   </h1>
@@ -620,9 +624,9 @@ export default function KanbanPage() {
                     <button
                       type="button"
                       onClick={() => setIsRenamingBoard(true)}
-                      className="cursor-pointer text-xs text-secondary hover:text-brand"
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-divider px-2.5 text-xs font-medium text-secondary transition-colors hover:border-brand/40 hover:bg-[var(--accent-soft)] hover:text-[color:var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-main"
                     >
-                      Rename
+                      <Pencil aria-hidden="true" className="size-3.5" /> Rename
                     </button>
                   )}
                 </div>
@@ -634,7 +638,7 @@ export default function KanbanPage() {
                 <select
                   value={entityId(board.team)}
                   onChange={(event) => void handleShareBoard(event)}
-                  className="w-full rounded-lg border border-divider bg-input px-3 py-2 text-sm text-primary outline-none focus:border-brand"
+                  className="h-10 w-full cursor-pointer rounded-lg border border-divider bg-input px-3 text-sm text-primary outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25"
                 >
                   <option value="">Private board</option>
                   {ownedTeams.map((team) => (
@@ -649,7 +653,7 @@ export default function KanbanPage() {
           {isBoardOwner && (
             <p className="text-xs text-secondary">
               Team members can access this board. Add or invite members from the{" "}
-              <a className="text-brand hover:underline" href="/team">
+              <a className="text-[color:var(--accent-text)] hover:underline" href="/team">
                 Team page
               </a>
               .

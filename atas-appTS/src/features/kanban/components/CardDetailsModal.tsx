@@ -94,7 +94,7 @@ export default function CardDetailsModal({
     <>
       <dialog
         open
-        className="fixed inset-0 z-50 m-auto flex max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-divider bg-input p-6 text-primary shadow-2xl shadow-black/40 backdrop:bg-black/60 backdrop:backdrop-blur-[2px]"
+        className="fixed inset-0 z-50 m-auto flex max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-divider bg-input p-6 text-primary shadow-2xl shadow-black/20 backdrop:bg-black/60 backdrop:backdrop-blur-[2px]"
       >
         <div className="flex items-center justify-between border-b border-divider pb-3">
           <span className="text-xs font-mono uppercase tracking-wider text-brand">
@@ -104,7 +104,7 @@ export default function CardDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close card details"
-            className="cursor-pointer text-xl leading-none text-accent-color transition-colors hover:text-primary"
+            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-secondary transition-colors hover:bg-main hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <X aria-hidden="true" className="size-5" />
           </button>
@@ -129,7 +129,7 @@ export default function CardDetailsModal({
                 <button
                   type="button"
                   onClick={() => setActiveTab("edit")}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${activeTab === "edit" ? "bg-brand/15 text-brand" : "text-secondary hover:text-primary"}`}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${activeTab === "edit" ? "bg-[var(--accent-soft)] text-[color:var(--accent-text)]" : "text-secondary hover:bg-input hover:text-primary"}`}
                 >
                   Write
                 </button>
@@ -137,7 +137,7 @@ export default function CardDetailsModal({
               <button
                 type="button"
                 onClick={() => setActiveTab("preview")}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${activeTab === "preview" ? "bg-brand/15 text-brand" : "text-secondary hover:text-primary"}`}
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${activeTab === "preview" ? "bg-[var(--accent-soft)] text-[color:var(--accent-text)]" : "text-secondary hover:bg-input hover:text-primary"}`}
               >
                 Preview
               </button>
@@ -148,12 +148,12 @@ export default function CardDetailsModal({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Add detailed notes, checklists, or links..."
-              className="min-h-[160px] w-full flex-1 resize-none rounded-lg border border-divider bg-main p-3 font-mono text-sm text-primary outline-none placeholder:text-accent-color/70 focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-h-[160px] w-full flex-1 resize-none rounded-lg border border-divider bg-main p-3 font-mono text-sm text-primary outline-none placeholder:text-secondary focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
             />
           ) : (
             <div className="min-h-[160px] w-full flex-1 overflow-y-auto rounded-lg border border-divider bg-main p-3 text-sm text-primary">
               {description ? (
-                <MarkdownContent className="break-words [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-[#161616] [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-brand [&_a]:underline [&_code]:rounded [&_code]:bg-[#161616] [&_code]:px-1 [&_code]:font-mono [&_table]:w-full [&_th]:border [&_th]:border-divider [&_th]:p-1 [&_td]:border [&_td]:border-divider [&_td]:p-1">
+                <MarkdownContent className="break-words [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-input [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[color:var(--accent-text)] [&_a]:underline [&_code]:rounded [&_code]:bg-input [&_code]:px-1 [&_code]:font-mono [&_table]:w-full [&_th]:border [&_th]:border-divider [&_th]:p-1 [&_td]:border [&_td]:border-divider [&_td]:p-1">
                   {description}
                 </MarkdownContent>
               ) : (
@@ -169,7 +169,7 @@ export default function CardDetailsModal({
             <button
               type="button"
               onClick={() => setShowConfirmDelete(true)}
-              className="cursor-pointer text-xs font-medium text-danger hover:brightness-110"
+              className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
             >
               Delete Card
             </button>

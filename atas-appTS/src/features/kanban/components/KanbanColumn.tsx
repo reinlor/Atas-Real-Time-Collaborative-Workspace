@@ -49,7 +49,7 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
   };
 
   return (
-    <section className="flex max-h-full w-[min(84vw,19rem)] shrink-0 flex-col rounded-xl border border-border bg-card p-3 shadow-sm sm:w-80 sm:p-4">
+    <section className="flex max-h-full w-[min(84vw,19rem)] shrink-0 flex-col rounded-2xl border border-border bg-card p-3 shadow-sm sm:w-80 sm:p-4">
       <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
         {isRenaming ? (
           <form onSubmit={submitRename} className="flex min-w-0 flex-1 gap-1">
@@ -72,7 +72,7 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
             )}
           </div>
         )}
-        <Badge variant="secondary" className="shrink-0">{cards.length}</Badge>
+            <Badge variant="secondary" className="shrink-0 tabular-nums">{cards.length}</Badge>
       </div>
 
       <Droppable droppableId={column._id}>
@@ -80,7 +80,7 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`scrollbar-thin scrollbar-thumb-brand flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-lg p-1 transition-colors ${snapshot.isDraggingOver ? "border border-dashed border-brand/50 bg-brand/5" : ""}`}
+            className={`scrollbar-thin scrollbar-thumb-brand flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-xl border p-1 transition-colors ${snapshot.isDraggingOver ? "border-dashed border-brand bg-[var(--accent-soft)] shadow-inner" : "border-transparent"}`}
           >
             {cards.map((card, index) => <KanbanCard key={card._id} card={card} index={index} onSelect={onSelectCard} canEdit={canEdit} />)}
             {provided.placeholder}
@@ -101,7 +101,7 @@ function KanbanColumn({ column, onAddCard, onSelectCard, onRenameColumn, canEdit
             </div>
           </form>
         ) : (
-          <Button type="button" onClick={() => setIsAddingCard(true)} variant="ghost" className="w-full justify-start text-muted-foreground hover:text-brand">
+          <Button type="button" onClick={() => setIsAddingCard(true)} variant="ghost" className="h-10 w-full justify-start border border-transparent text-muted-foreground hover:border-border hover:bg-input hover:text-brand">
             <Plus aria-hidden="true" /> Add a card
           </Button>
         )}
