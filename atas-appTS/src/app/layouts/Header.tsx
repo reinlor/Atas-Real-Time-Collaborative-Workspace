@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { LogOut, Moon, Sun } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
 
@@ -27,6 +28,7 @@ export default function Header({ notificationSlot }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const title = PAGE_TITLES.find(({ match }) => match(location.pathname))?.title ?? 'atas';
@@ -54,6 +56,9 @@ export default function Header({ notificationSlot }: HeaderProps) {
       <h1 className="text-lg font-semibold text-primary">{title}</h1>
       <div className="flex items-center gap-4">
         {notificationSlot ?? <NotificationBell />}
+        <button type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-input hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+        </button>
         <div className="relative" ref={profileRef}>
           <button
             type="button"
