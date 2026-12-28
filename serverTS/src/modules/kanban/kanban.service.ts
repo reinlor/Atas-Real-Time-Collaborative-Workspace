@@ -1,4 +1,4 @@
-import type { Types } from "mongoose";
+import mongoose, { type Types } from "mongoose";
 import { Board, Card } from "./kanban.model.js";
 import { Team } from "@/modules/team/team.model.js";
 import { AppError } from "@/middleware/errorHandler.js";
@@ -91,16 +91,17 @@ function findColumn(board: BoardDocument, columnId: string) {
 }
 
 export async function listBoards(userId: string, page: number, limit: number) {
+    const ownerId = new mongoose.Types.ObjectId(userId);
     const teams = await Team.find({
         $or: [
-            { owner: userId },
-            { "members.user": userId }
+            { owner: ownerId },
+            { "members.user": ownerId }
         ]
     }).select("_id").lean();
 
     const filter = {
         $or: [
-            { owner: userId },
+            { owner: ownerId },
             { team: { $in: teams.map(t => t._id) } }
         ]
     };
