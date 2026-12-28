@@ -28,7 +28,8 @@ export function VerifyEmailPage() {
       <AuthLayout
         eyebrow="Email verification"
         title="Verify your email"
-        subtitle="Your account verification status is shown below.">
+        subtitle="Your account verification status is shown below."
+        centered>
         <div className="mb-5 flex items-center gap-3 text-brand">
           <ShieldCheck aria-hidden="true" />
           <span className="text-sm text-secondary">atas account security</span>
@@ -36,16 +37,16 @@ export function VerifyEmailPage() {
 
         {
           status === 'loading' ?
-            <p role="status" className="text-secondary">
+            <p role="status" className="rounded-xl border border-divider bg-input p-4 text-sm text-secondary">
               Verifying your Email
             </p> : <div role={status === 'error' ? 'alert' : 'status'} className="space-y-4">
               {
-                status === 'success' ? <>
+            status === 'success' ? <>
                   <CheckCircle2 className="text-brand" aria-hidden="true" />
-                  <p className="text-primary">Email verified successfully.</p></> :
+                  <p className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">Email verified successfully.</p></> :
                   <><CircleAlert className="text-danger" aria-hidden="true" />
 
-                    <p className="text-secondary">{
+                    <p className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{
                       message || 'Email verification was unsuccessful. Request a new verification link by signing in.'
                     }
                     </p>

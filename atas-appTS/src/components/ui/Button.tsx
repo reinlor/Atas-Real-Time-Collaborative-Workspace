@@ -56,8 +56,8 @@ const VARIANTS: Record<ButtonVariant, VariantStyle> = {
     loading: 'bg-input text-secondary',
   },
   outline: {
-    idle: 'bg-zinc-900/80 border-2 border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 shadow-sm',
-    loading: 'bg-zinc-900/50 border-2 border-zinc-700/50 text-zinc-300',
+    idle: 'bg-input border border-divider text-primary hover:bg-main shadow-sm',
+    loading: 'bg-input border border-divider text-secondary',
   },
   default: {
     idle: 'bg-brand text-main hover:brightness-110 active:brightness-95',

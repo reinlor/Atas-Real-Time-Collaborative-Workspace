@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Trash, Users, X } from "lucide-react";
+import { Search, Trash, Users, X, Plus, Crown, Pencil, Eye } from "lucide-react";
 import { toast } from "react-toastify";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +14,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { apiRequest, getApiErrorMessage } from "@/lib/apiClient";
 
 const field =
-  "bg-input border border-divider rounded-lg px-3 py-2 text-sm text-primary placeholder-accent-color/70 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "bg-input border border-divider rounded-lg px-3 py-2 text-sm text-primary placeholder-accent-color/70 outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
 const initials = (name: string) =>
   name
     .trim()
@@ -73,20 +73,20 @@ function MemberSearch({
         placeholder="Search by username or email"
       />
       {!!query.trim() && (
-        <div className="absolute z-10 mt-1.5 w-full bg-input border border-divider rounded-lg shadow-xl max-h-60 overflow-y-auto">
+        <div className="absolute z-20 mt-1.5 w-full bg-input border border-divider rounded-xl shadow-xl shadow-black/10 dark:shadow-black/30 max-h-60 overflow-y-auto">
           {searching ? (
             <p className="p-3 text-secondary text-sm">Searching…</p>
           ) : searchError ? (
-            <p className="p-3 text-secondary text-sm">Unable to search users right now.</p>
+            <p role="alert" className="p-3 text-danger text-sm">Unable to search users right now.</p>
           ) : visible.length ? (
             visible.map((person) => (
               <button
                 key={person._id}
                 type="button"
                 onClick={() => onPick(person)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-main"
+                className="w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand cursor-pointer"
               >
-                <span className="text-brand">{initials(person.username)}</span>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-text">{initials(person.username)}</span>
                 <span className="text-primary text-sm">
                   {person.username}
                   <small className="block text-secondary">{person.email}</small>
@@ -254,9 +254,9 @@ export default function TeamPage() {
     );
   const existing = active?.members.map((member) => member.user._id) ?? [];
   return (
-    <main className="w-full max-w-2xl text-primary">
-      <div className="flex justify-between gap-4 mb-5">
-        <div className="flex gap-2">
+    <main className="mx-auto w-full max-w-7xl min-w-0 text-primary">
+      <div className="mb-5 flex justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
           {teams.map((team) => (
             <button
               key={team._id}
@@ -264,24 +264,19 @@ export default function TeamPage() {
                 setActiveId(team._id);
                 setStaged([]);
               }}
-              className={`rounded-lg px-3 py-2 text-sm ${team._id === activeId ? "bg-brand text-main" : "bg-input text-secondary"}`}
+              className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-main ${team._id === activeId ? "bg-brand text-main" : "bg-input text-secondary hover:text-primary"}`}
             >
               {team.name}
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setName(name ? "" : " ")}
-          aria-label="Create team"
-          className="text-brand"
-        >
-          ＋
-        </button>
+        <Button type="button" size="sm" onClick={() => setName(name ? "" : " ")} aria-label="New team"><Plus className="h-4 w-4" /> New team</Button>
       </div>
       {name !== "" && <div className="mb-4">{form}</div>}
       {active && (
         <>
+          <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
+          <section className="min-w-0 rounded-2xl border border-divider bg-input p-4 shadow-sm sm:p-5">
           <header className="flex justify-between">
             <h1 className="text-xl font-semibold">{active.name}</h1>
             {isOwner && (
@@ -313,14 +308,14 @@ export default function TeamPage() {
             ].map((member) => (
               <div
                 key={member.user._id}
-                className="flex items-center gap-3 rounded-lg bg-input border border-divider p-3"
+                className="flex min-w-0 items-center gap-3 rounded-xl bg-input border border-divider p-3"
               >
-                <span className="text-brand">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-text">
                   {initials(member.user.username)}
                 </span>
-                <span className="flex-1 text-sm">
+                <span className="min-w-0 flex-1 truncate text-sm">
                   {member.user.username}
-                  <small className="block text-secondary">
+                    <small title={member.user.email} className="block truncate text-xs text-secondary">
                     {member.user.email}
                   </small>
                 </span>
@@ -342,9 +337,10 @@ export default function TeamPage() {
                       <option>Editor</option>
                       <option>Viewer</option>
                     </select>
-                    <button
+                    <button type="button"
                       aria-label={`Remove ${member.user.username}`}
                       onClick={() => removeMember(member.user._id)}
+                      className="grid size-8 cursor-pointer place-items-center rounded-lg text-secondary hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                     >
                       <X className="w-4 h-4 text-accent-color" />
                     </button>
@@ -409,6 +405,20 @@ export default function TeamPage() {
               Save {staged.length} new members
             </Button>
           )}
+          </section>
+          <aside className="min-w-0 rounded-2xl border border-divider bg-input p-4 shadow-sm sm:p-5 lg:sticky lg:top-6">
+            <h2 className="text-base font-semibold">Team overview</h2>
+            <p className="mt-1 text-sm text-secondary">{active.members.length + 1} total {active.members.length + 1 === 1 ? "member" : "members"}</p>
+            <div className="mt-4 space-y-2 border-y border-divider py-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-secondary">Roles</p>
+              <p className="flex justify-between text-sm text-secondary"><span className="flex items-center gap-2"><Crown className="size-4 text-accent-text" />Owners</span><span className="tabular-nums">1</span></p>
+              <p className="flex justify-between text-sm text-secondary"><span className="flex items-center gap-2"><Pencil className="size-4 text-accent-text" />Editors</span><span className="tabular-nums">{active.members.filter((m) => m.role === "Editor").length}</span></p>
+              <p className="flex justify-between text-sm text-secondary"><span className="flex items-center gap-2"><Eye className="size-4 text-accent-text" />Viewers</span><span className="tabular-nums">{active.members.filter((m) => m.role === "Viewer").length}</span></p>
+            </div>
+            <div className="mt-4 space-y-2 text-xs leading-relaxed text-secondary"><p><strong className="text-primary">Owner</strong> manages the team and its members.</p><p><strong className="text-primary">Editor</strong> collaborates on shared work.</p><p><strong className="text-primary">Viewer</strong> views shared work.</p></div>
+            {!isOwner && <p className="mt-4 rounded-lg border border-divider bg-main p-3 text-xs leading-relaxed text-secondary">Only team owners can invite members, change roles, or delete the team.</p>}
+          </aside>
+          </div>
         </>
       )}
       <Modal

@@ -30,7 +30,7 @@ export function ResetPasswordPage() {
 
   return (
     <main className="flex min-h-svh w-full items-center justify-center bg-main p-4 md:p-8">
-      <AuthLayout eyebrow="Reset password" title="Set a new password" subtitle="Choose a secure password with at least 8 characters.">
+      <AuthLayout eyebrow="Reset password" title="Set a new password" subtitle="Choose a secure password with at least 8 characters." centered>
         <div className="mb-5 flex items-center gap-3 text-brand">
           <KeyRound aria-hidden="true" />
           <span className="text-sm text-secondary">Password recovery</span>
@@ -39,7 +39,7 @@ export function ResetPasswordPage() {
         {!token ?
           <p
             role="alert"
-            className="text-danger">
+            className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">
             Reset link is missing its token.
           </p> :
           success ?
@@ -47,7 +47,7 @@ export function ResetPasswordPage() {
               role="status"
               className="space-y-4">
               <CheckCircle2 className="text-brand" aria-hidden="true" />
-              <p className="text-primary">Password reset successfully.</p>
+              <p className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">Password reset successfully.</p>
               <Link to="/login">
                 <Button className="w-full">
                   Back to login
@@ -76,7 +76,7 @@ export function ResetPasswordPage() {
                 <button
                   type="button" onClick={() => setShow(v => !v)}
                   aria-label={show ? 'Hide passwords' : 'Show passwords'}
-                  className="text-accent-color">{
+                  className="cursor-pointer rounded p-1 text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{
                     show ? <EyeOff size={16} /> : <Eye size={16} />
                   }
                 </button>
@@ -96,7 +96,7 @@ export function ResetPasswordPage() {
                 mismatch && <p className="text-xs text-danger">
                   Passwords don't match.</p>
               }{
-                error && <p role="alert" className="text-sm text-danger">{error}</p>
+                error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{error}</p>
               }
               <Button
                 type="submit"

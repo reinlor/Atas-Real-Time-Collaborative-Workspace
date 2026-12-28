@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ActivityLogPage } from "@/features/activity/pages/ActivityLogPage";
 import { activityApi } from "@/features/activity/api/activityApi";
 import { useAuth } from "@/features/auth/context/AuthContext";
@@ -87,5 +88,35 @@ describe("ActivityLogPage", () => {
     });
     render(<ActivityLogPage />);
     expect(await screen.findByText("Activity unavailable")).toBeInTheDocument();
+  });
+
+  it("filters entries by category and clears the filter", async () => {
+    const user = userEvent.setup();
+    const now = new Date().toISOString();
+    vi.mocked(activityApi.list).mockResolvedValue({
+      activities: [
+        { _id: "task", userId: "me", actorId: { _id: "me", username: "Me" }, type: "task_created", text: "created a task", createdAt: now },
+        { _id: "board", userId: "me", actorId: { _id: "me", username: "Me" }, type: "board_created", text: "created a board", createdAt: now },
+        { _id: "team", userId: "me", actorId: { _id: "me", username: "Me" }, type: "team_created", text: "created a team", createdAt: now },
+      ],
+      pagination: { page: 1, limit: 20, count: 3, hasMore: false },
+    });
+    render(<ActivityLogPage />);
+    await screen.findByText("You created a task");
+    expect(screen.getByRole("heading", { name: "Activity summary" })).toBeInTheDocument();
+    expect(screen.getByText("3 total entries")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filter by Boards (1 entry)" }));
+    expect(screen.getByText("You created a board")).toBeInTheDocument();
+    expect(screen.queryByText("You created a task")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Boards" }));
+    expect(screen.getByText("You created a board")).toBeInTheDocument();
+    expect(screen.queryByText("You created a task")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tasks" }));
+    expect(screen.getByText("You created a task")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Teams" }));
+    expect(screen.getByText("You created a team")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(screen.getByText("You created a board")).toBeInTheDocument();
+    expect(screen.getByText("You created a task")).toBeInTheDocument();
   });
 });

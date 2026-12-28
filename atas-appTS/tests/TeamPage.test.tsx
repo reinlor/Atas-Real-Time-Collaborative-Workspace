@@ -134,4 +134,11 @@ describe("TeamPage", () => {
     await waitFor(() => expect(teamApi.remove).toHaveBeenCalledWith("t1"));
     expect(await screen.findByText("No teams yet")).toBeInTheDocument();
   });
+
+  it("shows the read-only permissions note to non-owners", async () => {
+    vi.mocked(useAuth).mockReturnValue({ user: teammate } as never);
+    render(<TeamPage />);
+    expect(await screen.findByText("Only team owners can invite members, change roles, or delete the team.")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Search by username or email")).not.toBeInTheDocument();
+  });
 });
