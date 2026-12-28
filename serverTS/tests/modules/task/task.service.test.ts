@@ -11,9 +11,9 @@ const NEW_TEAM_ID = "65f123456789012345678921";
 
 const mockTaskModel = {
     create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    findById: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    findById: jest.fn<(...args: unknown[]) => unknown>(),
     find: jest.fn<(...args: unknown[]) => unknown>(),
-    findOneAndDelete: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    findOneAndDelete: jest.fn<(...args: unknown[]) => unknown>(),
 };
 
 const mockTeamModel = {
@@ -63,16 +63,25 @@ jest.unstable_mockModule("../../../src/shared/utils/index.js", () => ({
 
 const service = await import("../../../src/modules/task/task.service.js");
 
-function makeSelectQuery(resolvedValue: unknown) {
+function makeLeanQuery(resolvedValue: unknown) {
     return {
-        select: jest.fn<() => Promise<unknown>>().mockResolvedValueOnce(resolvedValue),
+        lean: jest.fn<() => Promise<unknown>>().mockResolvedValueOnce(resolvedValue),
     };
 }
 
-function makeSortQuery(resolvedValue: unknown) {
+function makeSelectLeanQuery(resolvedValue: unknown) {
+    const lean = jest.fn<() => Promise<unknown>>().mockResolvedValueOnce(resolvedValue);
     return {
-        sort: jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValueOnce(resolvedValue),
+        select: jest.fn<(...args: unknown[]) => unknown>(() => ({ lean })),
+        lean,
     };
+}
+
+function makeTaskListQuery(resolvedValue: unknown) {
+    const lean = jest.fn<() => Promise<unknown>>().mockResolvedValueOnce(resolvedValue);
+    const sort = jest.fn<(...args: unknown[]) => unknown>(() => ({ lean }));
+    const select = jest.fn<(...args: unknown[]) => unknown>(() => ({ sort }));
+    return { select, sort, lean };
 }
 
 beforeEach(() => {
@@ -110,7 +119,7 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("denies access when team does not exist", async () => {
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve(null));
+            mockTeamModel.findById.mockReturnValueOnce(makeSelectLeanQuery(null));
 
             const perms = await service.resolveTaskPermissions(
                 { createdBy: USER_ID, team: TEAM_ID },
@@ -121,10 +130,12 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("denies access when user is neither team owner nor member", async () => {
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve({
-                owner: TEAM_OWNER_ID,
-                members: [{ user: MEMBER_ID, role: "Editor" }],
-            }));
+            mockTeamModel.findById.mockReturnValueOnce(
+                makeSelectLeanQuery({
+                    owner: TEAM_OWNER_ID,
+                    members: [{ user: MEMBER_ID, role: "Editor" }],
+                }),
+            );
 
             const perms = await service.resolveTaskPermissions(
                 { createdBy: USER_ID, team: TEAM_ID },
@@ -135,10 +146,12 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("grants edit access to team owner", async () => {
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve({
-                owner: TEAM_OWNER_ID,
-                members: [],
-            }));
+            mockTeamModel.findById.mockReturnValueOnce(
+                makeSelectLeanQuery({
+                    owner: TEAM_OWNER_ID,
+                    members: [],
+                }),
+            );
 
             const perms = await service.resolveTaskPermissions(
                 { createdBy: USER_ID, team: TEAM_ID },
@@ -149,10 +162,12 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("grants edit access to Editor member and read-only access to Viewer member", async () => {
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve({
-                owner: TEAM_OWNER_ID,
-                members: [{ user: MEMBER_ID, role: "Editor" }],
-            }));
+            mockTeamModel.findById.mockReturnValueOnce(
+                makeSelectLeanQuery({
+                    owner: TEAM_OWNER_ID,
+                    members: [{ user: MEMBER_ID, role: "Editor" }],
+                }),
+            );
 
             const editorPerms = await service.resolveTaskPermissions(
                 { createdBy: USER_ID, team: TEAM_ID },
@@ -160,10 +175,12 @@ describe("Task Service (task.service.ts)", () => {
             );
             expect(editorPerms).toEqual({ isOwner: false, canEdit: true, hasAccess: true });
 
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve({
-                owner: TEAM_OWNER_ID,
-                members: [{ user: MEMBER_ID, role: "Viewer" }],
-            }));
+            mockTeamModel.findById.mockReturnValueOnce(
+                makeSelectLeanQuery({
+                    owner: TEAM_OWNER_ID,
+                    members: [{ user: MEMBER_ID, role: "Viewer" }],
+                }),
+            );
 
             const viewerPerms = await service.resolveTaskPermissions(
                 { createdBy: USER_ID, team: TEAM_ID },
@@ -246,7 +263,7 @@ describe("Task Service (task.service.ts)", () => {
 
     describe("updateTask", () => {
         it("throws 404 when task does not exist", async () => {
-            mockTaskModel.findById.mockResolvedValueOnce(null);
+            mockTaskModel.findById.mockReturnValueOnce(Promise.resolve(null));
 
             await expect(
                 service.updateTask(USER_ID, TASK_ID, { title: "New" }),
@@ -254,13 +271,15 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("throws 403 when user does not have edit permission", async () => {
-            mockTaskModel.findById.mockResolvedValueOnce({
-                _id: TASK_ID,
-                createdBy: OTHER_USER_ID,
-                team: null,
-                status: "Pending",
-                title: "Private",
-            });
+            mockTaskModel.findById.mockReturnValueOnce(
+                Promise.resolve({
+                    _id: TASK_ID,
+                    createdBy: OTHER_USER_ID,
+                    team: null,
+                    status: "Pending",
+                    title: "Private",
+                }),
+            );
 
             await expect(
                 service.updateTask(USER_ID, TASK_ID, { title: "Hijack" }),
@@ -271,17 +290,21 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("throws 403 when a non-owner Editor tries to change team sharing", async () => {
-            mockTaskModel.findById.mockResolvedValueOnce({
-                _id: TASK_ID,
-                createdBy: OTHER_USER_ID,
-                team: TEAM_ID,
-                status: "Pending",
-                title: "Shared",
-            });
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve({
-                owner: TEAM_OWNER_ID,
-                members: [{ user: USER_ID, role: "Editor" }],
-            }));
+            mockTaskModel.findById.mockReturnValueOnce(
+                Promise.resolve({
+                    _id: TASK_ID,
+                    createdBy: OTHER_USER_ID,
+                    team: TEAM_ID,
+                    status: "Pending",
+                    title: "Shared",
+                }),
+            );
+            mockTeamModel.findById.mockReturnValueOnce(
+                makeSelectLeanQuery({
+                    owner: TEAM_OWNER_ID,
+                    members: [{ user: USER_ID, role: "Editor" }],
+                }),
+            );
 
             await expect(
                 service.updateTask(USER_ID, TASK_ID, { team: null }),
@@ -310,8 +333,8 @@ describe("Task Service (task.service.ts)", () => {
                 }),
             }));
 
-            mockTaskModel.findById.mockResolvedValueOnce(taskState);
-            mockAccountModel.findById.mockReturnValueOnce(makeSelectQuery({ username: "Alice" }));
+            mockTaskModel.findById.mockReturnValueOnce(Promise.resolve(taskState));
+            mockAccountModel.findById.mockReturnValueOnce(makeSelectLeanQuery({ username: "Alice" }));
 
             const result = await service.updateTask(USER_ID, TASK_ID, {
                 status: "Complete",
@@ -341,7 +364,7 @@ describe("Task Service (task.service.ts)", () => {
             });
         });
 
-        it("shares a task with a new team, updates shared counts, creates activity, and notifies recipients", async () => {
+        it("shares a task with a new team with a single Team.findById lookup", async () => {
             const newTeamObjId = new mongoose.Types.ObjectId(NEW_TEAM_ID);
             const taskState: Record<string, unknown> = {
                 _id: TASK_ID,
@@ -366,15 +389,13 @@ describe("Task Service (task.service.ts)", () => {
                 members: [{ user: MEMBER_ID, role: "Editor" }],
             };
 
-            mockTaskModel.findById.mockResolvedValueOnce(taskState);
-            mockAccountModel.findById.mockReturnValueOnce(makeSelectQuery({ username: "Alice" }));
-            // getSharedUserIds
-            mockTeamModel.findById.mockReturnValueOnce(makeSelectQuery(teamDoc));
-            // notify lookup
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve(teamDoc));
+            mockTaskModel.findById.mockReturnValueOnce(Promise.resolve(taskState));
+            mockAccountModel.findById.mockReturnValueOnce(makeSelectLeanQuery({ username: "Alice" }));
+            mockTeamModel.findById.mockReturnValueOnce(makeSelectLeanQuery(teamDoc));
 
             await service.updateTask(USER_ID, TASK_ID, { team: newTeamObjId });
 
+            expect(mockTeamModel.findById).toHaveBeenCalledTimes(1);
             expect(mockSharedServices.createOrUpdateEmitDashboard).toHaveBeenCalledWith({
                 userId: TEAM_OWNER_ID,
                 stats: { shared: 1 },
@@ -422,10 +443,10 @@ describe("Task Service (task.service.ts)", () => {
                 }),
             }));
 
-            mockTaskModel.findById.mockResolvedValueOnce(taskState);
-            mockAccountModel.findById.mockReturnValueOnce(makeSelectQuery({ username: "Alice" }));
+            mockTaskModel.findById.mockReturnValueOnce(Promise.resolve(taskState));
+            mockAccountModel.findById.mockReturnValueOnce(makeSelectLeanQuery({ username: "Alice" }));
             mockTeamModel.findById.mockReturnValueOnce(
-                makeSelectQuery({
+                makeSelectLeanQuery({
                     owner: TEAM_OWNER_ID,
                     members: [{ user: MEMBER_ID, role: "Viewer" }],
                 }),
@@ -446,7 +467,7 @@ describe("Task Service (task.service.ts)", () => {
             expect(mockSharedServices.createAndEmitNotification).not.toHaveBeenCalled();
         });
 
-        it("notifies creator and teammates when an Editor updates an already-shared task and survives notification failures", async () => {
+        it("reuses cached team doc when an Editor updates an already-shared task and survives notification failures", async () => {
             const teamDoc = {
                 owner: TEAM_OWNER_ID,
                 members: [
@@ -472,18 +493,14 @@ describe("Task Service (task.service.ts)", () => {
                 }),
             }));
 
-            mockTaskModel.findById.mockResolvedValueOnce(taskState);
-            // resolveTaskPermissions
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve(teamDoc));
-            mockAccountModel.findById.mockReturnValueOnce(makeSelectQuery({ username: "Bob" }));
-            // getSharedUserIds
-            mockTeamModel.findById.mockReturnValueOnce(makeSelectQuery(teamDoc));
-            // notify lookup
-            mockTeamModel.findById.mockReturnValueOnce(Promise.resolve(teamDoc));
+            mockTaskModel.findById.mockReturnValueOnce(Promise.resolve(taskState));
+            mockTeamModel.findById.mockReturnValueOnce(makeSelectLeanQuery(teamDoc));
+            mockAccountModel.findById.mockReturnValueOnce(makeSelectLeanQuery({ username: "Bob" }));
             mockSharedServices.createAndEmitNotification.mockRejectedValueOnce(new Error("Socket down"));
 
             const result = await service.updateTask(USER_ID, TASK_ID, { title: "Shared Spec v2" });
 
+            expect(mockTeamModel.findById).toHaveBeenCalledTimes(1);
             expect(result.message).toBe("Task updated successfully");
             expect(mockSharedServices.createAndEmitNotification).toHaveBeenCalledWith({
                 userId: OTHER_USER_ID,
@@ -520,11 +537,10 @@ describe("Task Service (task.service.ts)", () => {
             expect(mockTaskModel.find).not.toHaveBeenCalled();
         });
 
-        it("queries local tasks with status filter and oldest sort, then caches results", async () => {
+        it("skips Team.find for local scope, uses lean query with status filter and oldest sort, and caches results", async () => {
             const tasks = [{ _id: TASK_ID, title: "Old task", status: "Pending" }];
-            mockTeamModel.find.mockReturnValueOnce(makeSelectQuery([{ _id: TEAM_ID }]));
-            const sortQuery = makeSortQuery(tasks);
-            mockTaskModel.find.mockReturnValueOnce(sortQuery);
+            const listQuery = makeTaskListQuery(tasks);
+            mockTaskModel.find.mockReturnValueOnce(listQuery);
 
             const result = await service.getTasks(USER_ID, {
                 status: "pending",
@@ -532,12 +548,15 @@ describe("Task Service (task.service.ts)", () => {
                 scope: "local",
             });
 
+            expect(mockTeamModel.find).not.toHaveBeenCalled();
             expect(mockTaskModel.find).toHaveBeenCalledWith({
                 createdBy: USER_ID,
                 team: null,
                 status: "Pending",
             });
-            expect(sortQuery.sort).toHaveBeenCalledWith({ updatedAt: 1, createdAt: 1 });
+            expect(listQuery.select).toHaveBeenCalledWith("-__v");
+            expect(listQuery.sort).toHaveBeenCalledWith({ updatedAt: 1, createdAt: 1 });
+            expect(listQuery.lean).toHaveBeenCalledTimes(1);
             expect(mockSharedServices.setJson).toHaveBeenCalledWith(
                 `tasks:${USER_ID}:pending:oldest:local`,
                 tasks,
@@ -546,10 +565,11 @@ describe("Task Service (task.service.ts)", () => {
             expect(result).toEqual(tasks);
         });
 
-        it("queries shared tasks across user teams", async () => {
-            mockTeamModel.find.mockReturnValueOnce(makeSelectQuery([{ _id: TEAM_ID }]));
-            const sortQuery = makeSortQuery([]);
-            mockTaskModel.find.mockReturnValueOnce(sortQuery);
+        it("queries shared tasks across user teams using lean queries", async () => {
+            const teamQuery = makeSelectLeanQuery([{ _id: TEAM_ID }]);
+            mockTeamModel.find.mockReturnValueOnce(teamQuery);
+            const listQuery = makeTaskListQuery([]);
+            mockTaskModel.find.mockReturnValueOnce(listQuery);
 
             await service.getTasks(USER_ID, {
                 status: "all",
@@ -557,10 +577,13 @@ describe("Task Service (task.service.ts)", () => {
                 scope: "shared",
             });
 
+            expect(teamQuery.select).toHaveBeenCalledWith("_id");
+            expect(teamQuery.lean).toHaveBeenCalledTimes(1);
             expect(mockTaskModel.find).toHaveBeenCalledWith({
                 team: { $in: [TEAM_ID] },
             });
-            expect(sortQuery.sort).toHaveBeenCalledWith({ updatedAt: -1, createdAt: -1 });
+            expect(listQuery.sort).toHaveBeenCalledWith({ updatedAt: -1, createdAt: -1 });
+            expect(listQuery.lean).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -576,7 +599,7 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("throws 404 when task is not found", async () => {
-            mockTaskModel.findById.mockResolvedValueOnce(null);
+            mockTaskModel.findById.mockReturnValueOnce(makeSelectLeanQuery(null));
 
             await expect(service.getTaskById(USER_ID, TASK_ID)).rejects.toMatchObject({
                 statusCode: 404,
@@ -585,11 +608,13 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("throws 403 when user lacks access", async () => {
-            mockTaskModel.findById.mockResolvedValueOnce({
-                _id: TASK_ID,
-                createdBy: OTHER_USER_ID,
-                team: null,
-            });
+            mockTaskModel.findById.mockReturnValueOnce(
+                makeSelectLeanQuery({
+                    _id: TASK_ID,
+                    createdBy: OTHER_USER_ID,
+                    team: null,
+                }),
+            );
 
             await expect(service.getTaskById(USER_ID, TASK_ID)).rejects.toMatchObject({
                 statusCode: 403,
@@ -597,22 +622,19 @@ describe("Task Service (task.service.ts)", () => {
             });
         });
 
-        it("returns task with isOwner and canEdit flags and caches it", async () => {
-            mockTaskModel.findById.mockResolvedValueOnce({
+        it("returns lean task with isOwner and canEdit flags and caches it", async () => {
+            const taskQuery = makeSelectLeanQuery({
                 _id: TASK_ID,
                 createdBy: USER_ID,
                 team: null,
                 title: "My task",
-                toObject: () => ({
-                    _id: TASK_ID,
-                    createdBy: USER_ID,
-                    team: null,
-                    title: "My task",
-                }),
             });
+            mockTaskModel.findById.mockReturnValueOnce(taskQuery);
 
             const result = await service.getTaskById(USER_ID, TASK_ID);
 
+            expect(taskQuery.select).toHaveBeenCalledWith("-__v");
+            expect(taskQuery.lean).toHaveBeenCalledTimes(1);
             expect(result).toEqual({
                 _id: TASK_ID,
                 createdBy: USER_ID,
@@ -631,7 +653,7 @@ describe("Task Service (task.service.ts)", () => {
 
     describe("deleteTask", () => {
         it("throws 404 when task is not found or not owned by user", async () => {
-            mockTaskModel.findOneAndDelete.mockResolvedValueOnce(null);
+            mockTaskModel.findOneAndDelete.mockReturnValueOnce(makeLeanQuery(null));
 
             await expect(service.deleteTask(USER_ID, TASK_ID)).rejects.toMatchObject({
                 statusCode: 404,
@@ -639,16 +661,17 @@ describe("Task Service (task.service.ts)", () => {
             });
         });
 
-        it("deletes a shared completed task, decrements dashboards, logs activity, and invalidates caches", async () => {
-            mockTaskModel.findOneAndDelete.mockResolvedValueOnce({
+        it("deletes a shared completed task with lean(), decrements dashboards, logs activity, and invalidates caches", async () => {
+            const deleteQuery = makeLeanQuery({
                 _id: TASK_ID,
                 createdBy: USER_ID,
                 team: TEAM_ID,
                 title: "Old spec",
                 status: "Complete",
             });
+            mockTaskModel.findOneAndDelete.mockReturnValueOnce(deleteQuery);
             mockTeamModel.findById.mockReturnValueOnce(
-                makeSelectQuery({
+                makeSelectLeanQuery({
                     owner: TEAM_OWNER_ID,
                     members: [{ user: MEMBER_ID, role: "Editor" }],
                 }),
@@ -660,6 +683,7 @@ describe("Task Service (task.service.ts)", () => {
                 _id: TASK_ID,
                 createdBy: USER_ID,
             });
+            expect(deleteQuery.lean).toHaveBeenCalledTimes(1);
             expect(mockSharedServices.createOrUpdateEmitDashboard).toHaveBeenCalledWith({
                 userId: USER_ID,
                 stats: { inProgress: 0, completed: -1 },
@@ -686,13 +710,15 @@ describe("Task Service (task.service.ts)", () => {
         });
 
         it("decrements inProgress counter when deleting a Pending task", async () => {
-            mockTaskModel.findOneAndDelete.mockResolvedValueOnce({
-                _id: TASK_ID,
-                createdBy: USER_ID,
-                team: null,
-                title: "Draft",
-                status: "Pending",
-            });
+            mockTaskModel.findOneAndDelete.mockReturnValueOnce(
+                makeLeanQuery({
+                    _id: TASK_ID,
+                    createdBy: USER_ID,
+                    team: null,
+                    title: "Draft",
+                    status: "Pending",
+                }),
+            );
 
             await service.deleteTask(USER_ID, TASK_ID);
 

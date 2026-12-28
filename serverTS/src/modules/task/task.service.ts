@@ -47,9 +47,56 @@ interface PermissionTaskLike {
     team?: Types.ObjectId | string | null;
 }
 
+interface LeanTeamAccess {
+    owner?: Types.ObjectId | string | null;
+    members: Array<{
+        user?: Types.ObjectId | string | null;
+        role?: "Editor" | "Viewer";
+    }>;
+}
+
+type TeamCache = Map<string, LeanTeamAccess | null>;
+
+async function loadTeamAccess(
+    teamId: Types.ObjectId | string,
+    teamCache?: TeamCache,
+): Promise<LeanTeamAccess | null> {
+    const key = teamId.toString();
+    if (teamCache?.has(key)) {
+        return teamCache.get(key) ?? null;
+    }
+
+    const team = (await Team.findById(teamId)
+        .select("owner members")
+        .lean()) as LeanTeamAccess | null;
+
+    teamCache?.set(key, team);
+    return team;
+}
+
+function extractSharedUserIds(
+    teamDoc: LeanTeamAccess | null,
+    creatorId: Types.ObjectId | string,
+): string[] {
+    if (!teamDoc) return [];
+
+    const userIds = new Set<string>();
+    if (teamDoc.owner) {
+        userIds.add(teamDoc.owner.toString());
+    }
+    for (const member of teamDoc.members) {
+        if (member.user) {
+            userIds.add(member.user.toString());
+        }
+    }
+    userIds.delete(creatorId.toString());
+    return [...userIds];
+}
+
 export async function resolveTaskPermissions(
     taskDoc: PermissionTaskLike,
     userId: string,
+    teamCache?: TeamCache,
 ): Promise<TaskPermissions> {
     const isOwner = taskDoc.createdBy.toString() === userId;
     if (isOwner) {
@@ -60,7 +107,7 @@ export async function resolveTaskPermissions(
         return { isOwner: false, canEdit: false, hasAccess: false };
     }
 
-    const team = await Team.findById(taskDoc.team);
+    const team = await loadTeamAccess(taskDoc.team, teamCache);
     if (!team) {
         return { isOwner: false, canEdit: false, hasAccess: false };
     }
@@ -80,53 +127,35 @@ async function notifyAndUpdateDashboards(
     recipientIds: Iterable<string>,
     payload: { type: string; text: string },
 ): Promise<void> {
-    for (const recipientId of recipientIds) {
-        try {
-            await createAndEmitNotification({
-                userId: recipientId,
-                type: payload.type,
-                text: payload.text,
-            });
-        } catch (err) {
-            taskLogger.error(
-                { err: sanitizedError(err), recipientId },
-                "Failed to notify recipient",
-            );
-        }
+    await Promise.all(
+        [...recipientIds].map(async (recipientId) => {
+            const [notifyResult, dashboardResult] = await Promise.allSettled([
+                createAndEmitNotification({
+                    userId: recipientId,
+                    type: payload.type,
+                    text: payload.text,
+                }),
+                createOrUpdateEmitDashboard({
+                    userId: recipientId,
+                    stats: { shared: 0 },
+                    recentActivity: { text: payload.text },
+                }),
+            ]);
 
-        try {
-            await createOrUpdateEmitDashboard({
-                userId: recipientId,
-                stats: { shared: 0 },
-                recentActivity: { text: payload.text },
-            });
-        } catch (err) {
-            taskLogger.error(
-                { err: sanitizedError(err), recipientId },
-                "Failed to update dashboard for recipient",
-            );
-        }
-    }
-}
-
-async function getSharedUserIds(
-    teamId: Types.ObjectId | string,
-    creatorId: Types.ObjectId | string,
-): Promise<string[]> {
-    const teamDoc = await Team.findById(teamId).select("owner members");
-    if (!teamDoc) return [];
-
-    const userIds = new Set<string>();
-    if (teamDoc.owner) {
-        userIds.add(teamDoc.owner.toString());
-    }
-    for (const member of teamDoc.members) {
-        if (member.user) {
-            userIds.add(member.user.toString());
-        }
-    }
-    userIds.delete(creatorId.toString());
-    return [...userIds];
+            if (notifyResult.status === "rejected") {
+                taskLogger.error(
+                    { err: sanitizedError(notifyResult.reason), recipientId },
+                    "Failed to notify recipient",
+                );
+            }
+            if (dashboardResult.status === "rejected") {
+                taskLogger.error(
+                    { err: sanitizedError(dashboardResult.reason), recipientId },
+                    "Failed to update dashboard for recipient",
+                );
+            }
+        }),
+    );
 }
 
 export async function createTask(
@@ -164,15 +193,16 @@ export async function createTask(
         return createdTask;
     });
 
-    await createActivityForUsers({
-        userIds: [userId],
-        actorId: userId,
-        type: "task_created",
-        text: `created "${newTask.title}"`,
-    });
-
-    await invalidateUserCaches(userId);
-    await deleteKeys(taskCacheKey);
+    await Promise.all([
+        createActivityForUsers({
+            userIds: [userId],
+            actorId: userId,
+            type: "task_created",
+            text: `created "${newTask.title}"`,
+        }),
+        invalidateUserCaches(userId),
+        deleteKeys(taskCacheKey),
+    ]);
 
     return {
         _id: newTask._id,
@@ -186,12 +216,14 @@ export async function updateTask(
     taskId: string,
     updates: UpdateTaskInput,
 ): Promise<UpdateTaskResponseDTO> {
+    const teamCache: TeamCache = new Map();
+
     const currentTask = await Task.findById(taskId);
     if (!currentTask) {
         throw new AppError("Task not found", 404);
     }
 
-    const { isOwner, canEdit } = await resolveTaskPermissions(currentTask, userId);
+    const { isOwner, canEdit } = await resolveTaskPermissions(currentTask, userId, teamCache);
     if (!canEdit) {
         throw new AppError("You do not have permission to edit this task", 403);
     }
@@ -204,9 +236,12 @@ export async function updateTask(
     const initialStatus = currentTask.status;
 
     Object.assign(currentTask, updates);
-    const updatedTask = await currentTask.save();
 
-    const actor = await Account.findById(userId).select("username");
+    const [updatedTask, actor] = await Promise.all([
+        currentTask.save(),
+        Account.findById(userId).select("username").lean(),
+    ]);
+
     const actorName = truncate(actor?.username || "Someone", 15);
     const taskTitle = truncate(updatedTask.title, 20);
 
@@ -227,40 +262,40 @@ export async function updateTask(
     const newTeamId = updatedTask.team ? updatedTask.team.toString() : null;
     const affectedUserIds = new Set<string>([userId, updatedTask.createdBy.toString()]);
 
+    let newTeamDoc: LeanTeamAccess | null = null;
+
     if (initialTeamId !== newTeamId) {
-        const previousRecipients = initialTeamId
-            ? await getSharedUserIds(initialTeamId, updatedTask.createdBy)
-            : [];
-        const nextRecipients = newTeamId
-            ? await getSharedUserIds(newTeamId, updatedTask.createdBy)
-            : [];
+        const [previousTeamDoc, loadedNewTeamDoc] = await Promise.all([
+            initialTeamId ? loadTeamAccess(initialTeamId, teamCache) : Promise.resolve(null),
+            newTeamId ? loadTeamAccess(newTeamId, teamCache) : Promise.resolve(null),
+        ]);
+        newTeamDoc = loadedNewTeamDoc;
+
+        const previousRecipients = extractSharedUserIds(previousTeamDoc, updatedTask.createdBy);
+        const nextRecipients = extractSharedUserIds(newTeamDoc, updatedTask.createdBy);
 
         previousRecipients.forEach((recipientId) => affectedUserIds.add(recipientId));
         nextRecipients.forEach((recipientId) => affectedUserIds.add(recipientId));
 
-        await Promise.all(
-            previousRecipients.map((recipientId) =>
+        await Promise.all([
+            ...previousRecipients.map((recipientId) =>
                 createOrUpdateEmitDashboard({ userId: recipientId, stats: { shared: -1 } }),
             ),
-        );
-        await Promise.all(
-            nextRecipients.map((recipientId) =>
+            ...nextRecipients.map((recipientId) =>
                 createOrUpdateEmitDashboard({ userId: recipientId, stats: { shared: 1 } }),
             ),
-        );
-
-        await createActivityForUsers({
-            userIds: [userId, ...previousRecipients, ...nextRecipients],
-            actorId: userId,
-            type: newTeamId ? "task_shared" : "task_unshared",
-            text: newTeamId
-                ? `shared "${taskTitle}" with a team`
-                : `stopped sharing "${taskTitle}"`,
-        });
+            createActivityForUsers({
+                userIds: [userId, ...previousRecipients, ...nextRecipients],
+                actorId: userId,
+                type: newTeamId ? "task_shared" : "task_unshared",
+                text: newTeamId
+                    ? `shared "${taskTitle}" with a team`
+                    : `stopped sharing "${taskTitle}"`,
+            }),
+        ]);
     } else {
-        const recipients = newTeamId
-            ? await getSharedUserIds(newTeamId, updatedTask.createdBy)
-            : [];
+        newTeamDoc = newTeamId ? await loadTeamAccess(newTeamId, teamCache) : null;
+        const recipients = extractSharedUserIds(newTeamDoc, updatedTask.createdBy);
         recipients.forEach((recipientId) => affectedUserIds.add(recipientId));
 
         await createActivityForUsers({
@@ -271,40 +306,39 @@ export async function updateTask(
         });
     }
 
-    if (newTeamId) {
-        const teamDoc = await Team.findById(newTeamId);
-        if (teamDoc) {
-            const recipients = new Set<string>();
+    if (newTeamDoc) {
+        const recipients = new Set<string>();
 
-            if (initialTeamId && updatedTask.createdBy.toString() !== userId) {
-                recipients.add(updatedTask.createdBy.toString());
+        if (initialTeamId && updatedTask.createdBy.toString() !== userId) {
+            recipients.add(updatedTask.createdBy.toString());
+        }
+        if (newTeamDoc.owner && newTeamDoc.owner.toString() !== userId) {
+            recipients.add(newTeamDoc.owner.toString());
+        }
+        for (const member of newTeamDoc.members) {
+            const memberId = member.user?.toString();
+            if (memberId && memberId !== userId) {
+                recipients.add(memberId);
             }
-            if (teamDoc.owner && teamDoc.owner.toString() !== userId) {
-                recipients.add(teamDoc.owner.toString());
-            }
-            for (const member of teamDoc.members) {
-                const memberId = member.user?.toString();
-                if (memberId && memberId !== userId) {
-                    recipients.add(memberId);
-                }
-            }
+        }
 
-            if (!initialTeamId) {
-                await notifyAndUpdateDashboards(recipients, {
-                    type: "share",
-                    text: `${actorName} shared "${taskTitle}" with you`,
-                });
-            } else {
-                await notifyAndUpdateDashboards(recipients, {
-                    type: "update",
-                    text: `${actorName} updated "${taskTitle}"`,
-                });
-            }
+        if (!initialTeamId) {
+            await notifyAndUpdateDashboards(recipients, {
+                type: "share",
+                text: `${actorName} shared "${taskTitle}" with you`,
+            });
+        } else {
+            await notifyAndUpdateDashboards(recipients, {
+                type: "update",
+                text: `${actorName} updated "${taskTitle}"`,
+            });
         }
     }
 
-    await Promise.all([...affectedUserIds].map((id) => invalidateUserCaches(id)));
-    await invalidateTaskCaches(taskId);
+    await Promise.all([
+        ...[...affectedUserIds].map((id) => invalidateUserCaches(id)),
+        invalidateTaskCaches(taskId),
+    ]);
 
     const taskObject =
         typeof updatedTask.toObject === "function"
@@ -334,20 +368,29 @@ export async function getTasks(
         return cachedTasks;
     }
 
-    const myTeams = await Team.find({
-        $or: [{ owner: userId }, { "members.user": userId }],
-    }).select("_id");
-    const myTeamIds = myTeams.map((t) => t._id);
+    let visibility: Record<string, unknown>;
 
-    const visibility =
-        scopeParam === "local"
-            ? { createdBy: userId, team: null }
-            : scopeParam === "shared"
+    if (scopeParam === "local") {
+        visibility = { createdBy: userId, team: null };
+    } else {
+        const myTeams = await Team.find({
+            $or: [{ owner: userId }, { "members.user": userId }],
+        })
+            .select("_id")
+            .lean();
+        const myTeamIds = myTeams.map((t) => t._id);
+
+        visibility =
+            scopeParam === "shared"
                 ? { team: { $in: myTeamIds } }
                 : { $or: [{ createdBy: userId }, { team: { $in: myTeamIds } }] };
+    }
 
     const filter = status ? { ...visibility, status } : visibility;
-    const myTasks = await Task.find(filter).sort(sort);
+    const myTasks = await Task.find(filter)
+        .select("-__v")
+        .sort(sort)
+        .lean();
 
     await setJson(cacheKey, myTasks, 60);
 
@@ -364,7 +407,9 @@ export async function getTaskById(
         return cachedTask;
     }
 
-    const myTask = await Task.findById(taskId);
+    const myTask = (await Task.findById(taskId)
+        .select("-__v")
+        .lean()) as (PermissionTaskLike & Record<string, unknown>) | null;
     if (!myTask) {
         throw new AppError("Task not found", 404);
     }
@@ -374,13 +419,8 @@ export async function getTaskById(
         throw new AppError("You do not have access to this task", 403);
     }
 
-    const baseTask =
-        typeof myTask.toObject === "function"
-            ? (myTask.toObject() as Record<string, unknown>)
-            : (myTask as unknown as Record<string, unknown>);
-
     const responseBody: TaskDetailDTO = {
-        ...baseTask,
+        ...myTask,
         isOwner,
         canEdit,
     };
@@ -394,7 +434,10 @@ export async function deleteTask(
     userId: string,
     taskId: string,
 ): Promise<DeleteTaskResponseDTO> {
-    const deletedItem = await Task.findOneAndDelete({ _id: taskId, createdBy: userId });
+    const deletedItem = await Task.findOneAndDelete({
+        _id: taskId,
+        createdBy: userId,
+    }).lean();
     if (!deletedItem) {
         throw new AppError("Task not found", 404);
     }
@@ -405,32 +448,33 @@ export async function deleteTask(
         completed: deletedItem.status === "Complete" ? -1 : 0,
     };
 
-    await createOrUpdateEmitDashboard({
-        userId: deletedItem.createdBy,
-        stats: statusStats,
-    });
-
-    const deletedRecipients = deletedItem.team
-        ? await getSharedUserIds(deletedItem.team, deletedItem.createdBy)
-        : [];
-
-    for (const recipientId of deletedRecipients) {
-        await createOrUpdateEmitDashboard({
-            userId: recipientId,
-            stats: { shared: -1 },
-        });
-    }
-
-    await createActivityForUsers({
-        userIds: [deletedItem.createdBy, ...deletedRecipients],
-        actorId: userId,
-        type: "task_deleted",
-        text: `deleted "${deletedItem.title}"`,
-    });
+    const deletedTeamDoc = deletedItem.team
+        ? await loadTeamAccess(deletedItem.team)
+        : null;
+    const deletedRecipients = extractSharedUserIds(deletedTeamDoc, deletedItem.createdBy);
 
     const affectedUserIds = new Set<string>([userId, ...deletedRecipients]);
-    await Promise.all([...affectedUserIds].map((id) => invalidateUserCaches(id)));
-    await invalidateTaskCaches(taskId);
+
+    await Promise.all([
+        createOrUpdateEmitDashboard({
+            userId: deletedItem.createdBy,
+            stats: statusStats,
+        }),
+        ...deletedRecipients.map((recipientId) =>
+            createOrUpdateEmitDashboard({
+                userId: recipientId,
+                stats: { shared: -1 },
+            }),
+        ),
+        createActivityForUsers({
+            userIds: [deletedItem.createdBy, ...deletedRecipients],
+            actorId: userId,
+            type: "task_deleted",
+            text: `deleted "${deletedItem.title}"`,
+        }),
+        ...[...affectedUserIds].map((id) => invalidateUserCaches(id)),
+        invalidateTaskCaches(taskId),
+    ]);
 
     return {
         message: "Task Deleted Successfully",
