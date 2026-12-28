@@ -52,7 +52,6 @@ describe('Account Controller (account.controller.ts)', () => {
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith({
                 success: true,
-                message: 'user created successfully',
                 data: created,
             });
             expect(next).not.toHaveBeenCalled();
@@ -84,7 +83,9 @@ describe('Account Controller (account.controller.ts)', () => {
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
                 success: true,
-                emailSent: true,
+                data: {
+                    emailSent: true,
+                },
             });
         });
 
@@ -166,7 +167,12 @@ describe('Account Controller (account.controller.ts)', () => {
                 expires: new Date(0),
             });
             expect(res.status).toHaveBeenCalledWith(200);
-            expect(res.json).toHaveBeenCalledWith({ success: true });
+            expect(res.json).toHaveBeenCalledWith({
+                success: true,
+                data: {
+                    message: 'Logged out successfully',
+                },
+            });
         });
     });
 
@@ -254,7 +260,12 @@ describe('Account Controller (account.controller.ts)', () => {
 
             expect(mockService.resetPasswordLink).toHaveBeenCalledWith('alice@example.com');
             expect(res.status).toHaveBeenCalledWith(200);
-            expect(res.json).toHaveBeenCalledWith({ success: true });
+            expect(res.json).toHaveBeenCalledWith({
+                success: true,
+                data: {
+                    message: 'Password reset link sent',
+                },
+            });
         });
 
         it('forwards errors to next', async () => {
@@ -293,7 +304,9 @@ describe('Account Controller (account.controller.ts)', () => {
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
                 success: true,
-                message: 'password successfully changed',
+                data: {
+                    message: 'password successfully changed',
+                },
             });
         });
 
@@ -321,9 +334,11 @@ describe('Account Controller (account.controller.ts)', () => {
             expect(mockService.findMe).not.toHaveBeenCalled();
             expect(res.status).toHaveBeenCalledWith(404);
             expect(res.json).toHaveBeenCalledWith({
-                status: 'error',
-                statusCode: 404,
-                message: 'user not found',
+                success: false,
+                error: {
+                    code: 'NOT_FOUND',
+                    message: 'user not found',
+                },
             });
         });
 

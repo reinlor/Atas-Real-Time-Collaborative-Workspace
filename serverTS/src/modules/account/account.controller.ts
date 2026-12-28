@@ -1,7 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import * as service from "./account.service.js";
-import { ApiResponse } from "@/shared/types/apiResponse.js";
-import { GenericUser } from "./account.types.js"
+import {
+    createErrorResponse,
+    createSuccessResponse,
+} from "@/shared/utils/apiResponse.js";
+import { GenericUser } from "./account.types.js";
 
 // controller for account creation
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
@@ -9,13 +12,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
         const { username, password, email } = req.body;
         const account = await service.createAccount({ username, password, email });
 
-        const payload: ApiResponse<GenericUser> = {
-            success: true,
-            message: "user created successfully",
-            data: account
-        }
-
-        return res.status(201).json(payload);
+        return res.status(201).json(createSuccessResponse<GenericUser>(account));
     } catch (err) {
         next(err);
     }
@@ -28,10 +25,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
         const { token, isProduction, user, isVerified } = await service.loginAccount({ email, password });
 
         if (!isVerified || !user) {
-            return res.status(200).json({
-                success: true,
-                emailSent: true
-            })
+            return res.status(200).json(createSuccessResponse({ emailSent: true }));
         }
 
         res.cookie('token', token, {
@@ -42,12 +36,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
-        const payload: ApiResponse<GenericUser> = {
-            success: true,
-            data: user
-        }
-
-        return res.status(200).json(payload)
+        return res.status(200).json(createSuccessResponse<GenericUser>(user));
     } catch (error) {
         next(error)
     }
@@ -61,7 +50,7 @@ export const logoutUser = async (req: Request, res: Response, next: NextFunction
             expires: new Date(0)
         });
 
-        res.status(200).json({ "success": true });
+        return res.status(200).json(createSuccessResponse({ message: "Logged out successfully" }));
     } catch (error) {
         next(error)
     }
@@ -81,12 +70,7 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
             maxAge: 30 * 24 * 60 * 60 * 1000
         });
 
-        const payload: ApiResponse<GenericUser> = {
-            success: true,
-            data: googleUser.data
-        }
-
-        return res.status(200).json(payload)
+        return res.status(200).json(createSuccessResponse<GenericUser>(googleUser.data));
     } catch (error) {
         next(error);
     }
@@ -98,12 +82,7 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
         const { token } = req.body;
         const user = await service.verifyAccount(token);
 
-        const payload: ApiResponse<GenericUser> = {
-            success: true,
-            data: user.data
-        }
-
-        return res.status(200).json(payload);
+        return res.status(200).json(createSuccessResponse<GenericUser>(user.data));
     } catch (error) {
         next(error);
     }
@@ -114,9 +93,7 @@ export const forgotPassLink = async (req: Request, res: Response, next: NextFunc
         const { email } = req.body;
         await service.resetPasswordLink(email);
 
-        return res.status(200).json({
-            success: true,
-        })
+        return res.status(200).json(createSuccessResponse({ message: "Password reset link sent" }));
     } catch (error) {
         next(error)
     }
@@ -127,10 +104,7 @@ export const forgotPass = async (req: Request, res: Response, next: NextFunction
         const { token, newPassword, confirmPassword } = req.body
         await service.resetPassword({ token, newPassword, confirmPassword })
 
-        return res.status(200).json({
-            success: true,
-            message: "password successfully changed"
-        })
+        return res.status(200).json(createSuccessResponse({ message: "password successfully changed" }));
     } catch (error) {
         next(error);
     }
@@ -139,26 +113,17 @@ export const forgotPass = async (req: Request, res: Response, next: NextFunction
 export const getMe = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!req.user) {
-            return res.status(404).json({
-                status: 'error',
-                statusCode: 404,
-                message: "user not found"
-            })
+            return res.status(404).json(createErrorResponse(404, "user not found"));
         }
         const id = req.user.id;
 
         const user = await service.findMe(id)
 
-        const payload: ApiResponse<GenericUser> = {
-            success: true,
-            data: {
-                _id: user._id,
-                username: user.username,
-                email: user.email
-            }
-        }
-
-        return res.status(200).json(payload)
+        return res.status(200).json(createSuccessResponse<GenericUser>({
+            _id: user._id,
+            username: user.username,
+            email: user.email
+        }));
     } catch (error) {
         next(error)
     }

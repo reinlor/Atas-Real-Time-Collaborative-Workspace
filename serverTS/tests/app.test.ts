@@ -121,10 +121,12 @@ describe('Express App Security & Middleware (app.ts)', () => {
             const res = await request(app).get('/non-existent-route');
 
             expect(res.status).toBe(404);
-            expect(res.body).toMatchObject({
-                status: 'error',
-                statusCode: 404,
-                message: 'Cannot find /non-existent-route',
+            expect(res.body).toEqual({
+                success: false,
+                error: {
+                    code: 'NOT_FOUND',
+                    message: 'Cannot find /non-existent-route',
+                },
             });
             expect(mockLogger.error).toHaveBeenCalledTimes(1);
         });
@@ -133,10 +135,12 @@ describe('Express App Security & Middleware (app.ts)', () => {
             const res = await request(app).get('/api/crash');
 
             expect(res.status).toBe(500);
-            expect(res.body).toMatchObject({
-                status: 'error',
-                statusCode: 500,
-                message: 'Unexpected failure',
+            expect(res.body).toEqual({
+                success: false,
+                error: {
+                    code: 'INTERNAL_ERROR',
+                    message: 'Unexpected failure',
+                },
             });
             expect(mockLogger.error).toHaveBeenCalledTimes(1);
         });

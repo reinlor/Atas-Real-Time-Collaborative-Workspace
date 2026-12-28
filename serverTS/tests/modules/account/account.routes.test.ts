@@ -19,18 +19,32 @@ const mockLogger = {
     error: jest.fn(),
 };
 
+const passthrough = (_req: express.Request, _res: express.Response, next: express.NextFunction) => next();
+
 jest.unstable_mockModule('../../../src/modules/account/account.service.js', () => mockService);
 jest.unstable_mockModule('../../../src/shared/utils/index.js', () => ({
     logger: mockLogger,
     sanitizedError: (err: unknown) => (err instanceof Error ? err.message : String(err)),
 }));
+jest.unstable_mockModule('../../../src/middleware/auth.js', () => ({
+    default: passthrough,
+}));
+jest.unstable_mockModule('../../../src/middleware/rateLimit.js', () => ({
+    apiRateLimiter: passthrough,
+    authRateLimiter: passthrough,
+    loginRateLimiter: passthrough,
+    registerRateLimiter: passthrough,
+}));
+jest.unstable_mockModule('../../../src/routes/health.routes.js', () => ({
+    default: express.Router(),
+}));
 
-const { default: accountRouter } = await import('../../../src/modules/account/account.routes.js');
+const { default: apiRouter } = await import('../../../src/routes/index.js');
 const { AppError, errorHandler } = await import('../../../src/middleware/errorHandler.js');
 
 const app = express();
 app.use(express.json());
-app.use('/api/account', accountRouter);
+app.use('/api', apiRouter);
 app.use(errorHandler);
 
 beforeEach(() => {
@@ -49,7 +63,6 @@ describe('Account Routes (account.routes.ts)', () => {
         expect(res.status).toBe(201);
         expect(res.body).toEqual({
             success: true,
-            message: 'user created successfully',
             data: created,
         });
     });
@@ -109,7 +122,12 @@ describe('Account Routes (account.routes.ts)', () => {
             .send({ email: 'alice@example.com' });
 
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ success: true });
+        expect(res.body).toEqual({
+            success: true,
+            data: {
+                message: 'Password reset link sent',
+            },
+        });
     });
 
     it('POST /api/account/newPass returns 200 confirmation message', async () => {
@@ -126,7 +144,9 @@ describe('Account Routes (account.routes.ts)', () => {
         expect(res.status).toBe(200);
         expect(res.body).toEqual({
             success: true,
-            message: 'password successfully changed',
+            data: {
+                message: 'password successfully changed',
+            },
         });
     });
 
@@ -140,10 +160,12 @@ describe('Account Routes (account.routes.ts)', () => {
             .send({ email: 'alice@example.com', password: 'wrong' });
 
         expect(res.status).toBe(401);
-        expect(res.body).toMatchObject({
-            status: 'error',
-            statusCode: 401,
-            message: 'Invalid email or password',
+        expect(res.body).toEqual({
+            success: false,
+            error: {
+                code: 'UNAUTHORIZED',
+                message: 'Invalid email or password',
+            },
         });
     });
 });

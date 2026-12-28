@@ -1,8 +1,9 @@
-import { Request, Response, NextFunction } from "express"
+import { Request, Response, NextFunction } from "express";
+import { createErrorResponse } from "@/shared/utils/apiResponse.js";
 
 export const handlePrompt = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        res.status(501).json({ message: "Not Implemented!" })
+        res.status(501).json(createErrorResponse(501, "Not Implemented"));
     } catch (error) {
         next(error)
     }

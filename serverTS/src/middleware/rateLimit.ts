@@ -3,6 +3,7 @@ import rateLimit, { type RateLimitRequestHandler } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import { env } from "@/config/env.js";
 import { logger, sanitizedError } from "@/shared/utils/index.js";
+import { createErrorResponse } from "@/shared/utils/apiResponse.js";
 
 const rateLimitLogger = logger.child({ module: "RateLimit" });
 
@@ -30,10 +31,7 @@ export const createRateLimiter = ({
         skip: () => env.NODE_ENV === "test",
         handler: (req, res) => {
             rateLimitLogger.warn({ ip: req.ip, path: req.originalUrl, prefix }, "Rate limit exceeded");
-            res.status(429).json({
-                success: false,
-                message,
-            });
+            res.status(429).json(createErrorResponse(429, message));
         },
         store: new RedisStore({
             prefix: `rl:${prefix}:`,
