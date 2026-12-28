@@ -6,14 +6,14 @@ export type ButtonVariant = 'primary' | 'default' | 'secondary' | 'outline' | 'g
 export type ButtonSize = 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg';
 
 export const buttonVariants = cva(
-  'group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:ring-2 focus-visible:ring-brand/40 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
+  'group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-main active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
   {
     variants: {
       variant: {
-        primary: 'bg-brand text-main hover:brightness-110 active:brightness-95',
-        default: 'bg-brand text-main hover:brightness-110 active:brightness-95',
+        primary: 'bg-[#b45309] text-white hover:bg-[#92400e] active:bg-[#78350f] dark:bg-[#e8a33d] dark:text-[#21180b] dark:hover:bg-[#f0b456]',
+        default: 'bg-[#b45309] text-white hover:bg-[#92400e] active:bg-[#78350f] dark:bg-[#e8a33d] dark:text-[#21180b] dark:hover:bg-[#f0b456]',
         secondary: 'border-divider bg-transparent text-primary hover:bg-input',
-        outline: 'border-2 border-zinc-700/80 bg-zinc-900/80 text-zinc-100 shadow-sm hover:bg-zinc-800',
+        outline: 'border-divider bg-input text-primary shadow-xs hover:bg-main',
         ghost: 'text-primary hover:bg-input',
         destructive: 'bg-danger/10 text-danger hover:bg-danger/20',
         link: 'text-brand underline-offset-4 hover:underline',
