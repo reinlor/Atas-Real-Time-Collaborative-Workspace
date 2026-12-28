@@ -65,6 +65,7 @@ export async function createOrUpdateEmitDashboard({
             returnDocument: "after" as const,
             upsert: true,
             runValidators: true,
+            updatePipeline: true,
             ...(session ? { session } : {}),
         };
 
