@@ -50,15 +50,23 @@ describe("Task & Team Model Schema & Indexes", () => {
     });
 
     describe("Team indexes & options", () => {
-        it("enforces strict and strictQuery and indexes owner and members.user", () => {
+        it("enforces timestamps, strict, strictQuery, and optimisticConcurrency and indexes owner and members.user with createdAt", () => {
+            expect(Team.schema.get("timestamps")).toBe(true);
             expect(Team.schema.get("strict")).toBe(true);
             expect(Team.schema.get("strictQuery")).toBe(true);
+            expect(Team.schema.get("optimisticConcurrency")).toBe(true);
 
             const indexes = Team.schema.indexes();
             const byName = new Map(indexes.map(([fields, opts]) => [opts?.name, fields]));
 
-            expect(byName.get("idx_team_owner")).toEqual({ owner: 1 });
-            expect(byName.get("idx_team_members_user")).toEqual({ "members.user": 1 });
+            expect(byName.get("idx_team_owner_created_at")).toEqual({
+                owner: 1,
+                createdAt: -1,
+            });
+            expect(byName.get("idx_team_members_user_created_at")).toEqual({
+                "members.user": 1,
+                createdAt: -1,
+            });
         });
     });
 });

@@ -79,10 +79,15 @@ export async function invalidateUserCaches(userId: { toString(): string }): Prom
             `activity:${id}`,
             `notifications:${id}`,
             `boards:${id}`,
+            `teams:${id}`,
         ),
     ]);
 }
 
 export async function invalidateTaskCaches(taskId: { toString(): string }): Promise<void> {
     await deleteByPattern(`task:${taskId.toString()}:*`);
+}
+
+export async function invalidateTeamCaches(teamId: { toString(): string }): Promise<void> {
+    await deleteKeys(`team:${teamId.toString()}`);
 }

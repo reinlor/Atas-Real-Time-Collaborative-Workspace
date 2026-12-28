@@ -150,6 +150,7 @@ describe('Database Connection Module', () => {
                     serverSelectionTimeoutMS: 30_000,
                     socketTimeoutMS: 0,
                     autoIndex: true,
+                    retryWrites: false,
                 },
             );
             expect(db).toBe(mockMongoose);
