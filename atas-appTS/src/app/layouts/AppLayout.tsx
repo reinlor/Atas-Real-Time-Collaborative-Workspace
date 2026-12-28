@@ -1,9 +1,14 @@
-import { Outlet } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { useLocation, Outlet } from 'react-router-dom';
 import Footer from './Footer';
 import Header from './Header';
 import Navigation from './Navigation';
 
+const TaskAssistant = lazy(() => import('@/features/assistant/components/TaskAssistant'));
+
 export default function AppLayout() {
+  const { pathname } = useLocation();
+
   return (
     <div className="flex h-screen bg-main">
       <Navigation />
@@ -14,6 +19,12 @@ export default function AppLayout() {
         </main>
         <Footer />
       </div>
+      {
+        pathname.startsWith('/task')
+        &&
+        <Suspense fallback={null}>
+          <TaskAssistant />
+        </Suspense>}
     </div>
   );
 }
