@@ -11,6 +11,7 @@ interface RateLimiterOptions {
     windowMs: number;
     max: number;
     message?: string;
+    skipSuccessfulRequests?: boolean;
 }
 
 export const createRateLimiter = ({
@@ -72,4 +73,21 @@ export const authRateLimiter = createLazyRateLimiter({
     windowMs: 15 * 60 * 1000,
     max: 10,
     message: "Too many authentication attempts, please try again in 15 minutes.",
+});
+
+// 5 failed attempts per 60 seconds
+export const loginRateLimiter = createLazyRateLimiter({
+    prefix: "login",
+    windowMs: 60 * 1000,
+    max: 5,
+    skipSuccessfulRequests: true,
+    message: "Too many login attempts, please try again in a minute.",
+});
+
+// 5 accounts per hour per IP
+export const registerRateLimiter = createLazyRateLimiter({
+    prefix: "register",
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: "Too many registration attempts, please try again later.",
 });
